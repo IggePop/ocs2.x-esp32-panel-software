@@ -29,6 +29,10 @@ typedef struct {
     bool              wifiDefaultOn;
     CommunicationMode communicationMode;
     uint8_t           ocs2MacAddressCustomByte;   // Wireless Address of the OCS2
+    // WiFi station settings - new fields must stay at the end of the struct, so older saved configs can still be loaded
+    char wifiSsid[33];       // SSID of the WiFi network to connect to. Empty = start own hotspot
+    char wifiPassword[65];   // Password of the WiFi network
+    char wifiHostname[33];   // Hostname used for DHCP and mDNS. Empty = default hostname
 } CONFIGURATION;
 
 extern CALIBRATION_CONFIG calibrationConfig;

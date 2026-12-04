@@ -8,6 +8,11 @@
 // #define FORCE_WIFI_DEFAULT_ON   // Uncomment this line to force the webinterface to be always on, useful if it has been deactivated in
 // the config and the menu button on the pcb does not work
 
+// Time in ms the panel tries to connect to the configured WiFi network (station mode).
+// If no connection can be established in this time, the panel starts its own hotspot as fallback,
+// so the webinterface stays reachable, e.g. to fix wrong credentials.
+#define WIFI_STATION_CONNECT_TIMEOUT_MS 20000
+
 // Time in ms we wait between sending measured inputs over WiFi
 // Typical values for different purposes:
 // - Control inputs like joystick or potentiometer: 50ms

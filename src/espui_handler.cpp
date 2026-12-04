@@ -11,7 +11,7 @@ uint16_t firstElement, sliderXAxis, sliderYAxis, sliderZAxis, sliderFeedrate, sl
 // Tabs
 uint16_t editConfigurationTab, showConfigurationTab, statusTab, calibrationTab;
 // status elements
-uint16_t statusOCS2, statusColdEnd, statusInputMapping, statusCalibrationConfig, statusOCS2Data, statusColdEndData;
+uint16_t statusWiFi, statusOCS2, statusColdEnd, statusInputMapping, statusCalibrationConfig, statusOCS2Data, statusColdEndData;
 // Buttons
 uint16_t firstButton, okButton, autosquareButton, motorStartButton, programmStartButton, axisXSelectButton, axisYSelectButton,
     axisZSelectButton, enaButton, speed1Button, speed2Button, output1Button, output2Button, output3Button, output4Button, coldEndMistButton,
@@ -96,10 +96,19 @@ const byte DNS_PORT = 53;
 IPAddress  apIP(192, 168, 4, 1);
 DNSServer  dnsServer;
 
-void UIHANDLER::setup() {
+const char *getWiFiHostname() { return mainConfig.wifiHostname[0] ? mainConfig.wifiHostname : hostname; }
+
+// Copies a text input value into a fixed size config string
+void copyToConfigString(char *target, size_t size, const String &value) {
+    strncpy(target, value.c_str(), size - 1);
+    target[size - 1] = '\0';
+}
+
+void UIHANDLER::startHotspot() {
+    if (hotspotActive) {
+        return;
+    }
     WiFi.mode(WIFI_AP_STA);
-    // ESPUI.setVerbosity(Verbosity::VerboseJSON);
-    WiFi.setHostname(hostname);
     Serial.print("Creating hotspot");
     delay(100);
     WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
@@ -108,17 +117,92 @@ void UIHANDLER::setup() {
         chipId |= ((ESP.getEfuseMac() >> (40 - i)) & 0xff) << i;
     }
     char ssid[30];
-    snprintf(ssid, 31, "ESP32-Panel-%06X", chipId);
+    snprintf(ssid, sizeof(ssid), "ESP32-Panel-%06X", chipId);
     WiFi.softAP(ssid, NULL, 1);
 
     dnsServer.start(DNS_PORT, "*", apIP);
+    hotspotActive = true;
 
     DPRINTLN("Use your phone or computer to connect to the Wi-Fi network " + String(ssid));
     DPRINTLN("Then open http://" + WiFi.softAPIP().toString() + " in your browser");
     DPRINTLN("Go to the configuration tab, adjust to your needs and click on save&restart");
     DPRINTLN("----------------------------------------");
+}
+
+void UIHANDLER::startWiFi() {
+    if (mainConfig.wifiSsid[0] == '\0') {
+        // No WiFi network configured -> use the own hotspot like before
+        WiFi.setHostname(getWiFiHostname());
+        startHotspot();
+        return;
+    }
+
+    // Connect to the configured WiFi network. ESP-NOW keeps working in station mode, but it uses the channel
+    // of the WiFi network then - so the OCS2 and ColdEnd32 have to be on the same channel (e.g. same network).
+    stationMode = true;
+    WiFi.mode(WIFI_STA);
+    WiFi.setHostname(getWiFiHostname());
+    WiFi.setAutoReconnect(true);
+    // Disable modem sleep, otherwise ESP-NOW messages get delayed/lost while connected to an access point
+    WiFi.setSleep(false);
+    WiFi.begin(mainConfig.wifiSsid, mainConfig.wifiPassword);
+    wifiConnectStart_MS = millis();
+    DPRINTLN("Connecting to WiFi network " + String(mainConfig.wifiSsid) + " ...");
+}
+
+// Called periodically from the loop task
+void UIHANDLER::handleWiFi() {
+    if (hotspotActive) {
+        dnsServer.processNextRequest();
+    }
+    if (!stationMode) {
+        return;
+    }
+
+    if (WiFi.status() == WL_CONNECTED) {
+        // Restart the timeout while connected, so the fallback hotspot only starts after a longer connection loss
+        wifiConnectStart_MS = millis();
+        if (!mdnsStarted) {
+            DPRINTLN("Connected to WiFi network " + String(mainConfig.wifiSsid) + " on channel " + String(WiFi.channel()));
+            DPRINTLN("Open http://" + WiFi.localIP().toString() + " or http://" + String(getWiFiHostname()) +
+                     ".local in your browser");
+            if (MDNS.begin(getWiFiHostname())) {
+                MDNS.addService("http", "tcp", 80);
+                DPRINTLN("mDNS responder started");
+            }
+            mdnsStarted = true;
+        }
+        // The network became reachable after the fallback hotspot was started -> hotspot is not needed anymore
+        if (hotspotActive) {
+            DPRINTLN("Connected to WiFi network, stopping fallback hotspot.");
+            dnsServer.stop();
+            WiFi.softAPdisconnect(true);
+            WiFi.mode(WIFI_STA);
+            hotspotActive = false;
+        }
+        return;
+    }
+
+    // Fallback: start the own hotspot if the WiFi network can not be reached, so the webinterface stays reachable
+    if (!hotspotActive && millis() - wifiConnectStart_MS > WIFI_STATION_CONNECT_TIMEOUT_MS) {
+        DPRINTLN("Could not connect to WiFi network " + String(mainConfig.wifiSsid) + ". Starting hotspot as fallback.");
+        DPRINTLN("The panel keeps trying to connect to the WiFi network in the background.");
+        startHotspot();
+    }
+}
+
+void UIHANDLER::setup() {
+    if (setupDone) {
+        return;
+    }
+    setupDone = true;
+    // ESPUI.setVerbosity(Verbosity::VerboseJSON);
+    startWiFi();
 
     statusTab = ESPUI.addControl(Tab, "", "Status");
+
+    // WiFi connection status
+    statusWiFi = ESPUI.addControl(Label, "WiFi", "-", Dark, statusTab);
 
     // OCS2 connection status and information if connected
     statusOCS2     = ESPUI.addControl(Label, "OCS2 connection", "unconnected", Dark, statusTab);
@@ -383,9 +467,9 @@ void UIHANDLER::setup() {
     // Wifi default on
     String labelText =
         "Wifi default on"
-        "<br/><br/><small>When enabled, the Wifi Hotspot will be started automatically on boot.</small>"
-        "<br/><br/><small>When disabled, the Wifi Hotspot will be started only when the menu button on the PCB is pressed</small>";
-    uint16_t label = ESPUI.addControl(Label, "Wifi Hotspot", labelText, Carrot, editConfigurationTab);
+        "<br/><br/><small>When enabled, the Wifi (hotspot or connection to the configured network) will be started automatically on boot.</small>"
+        "<br/><br/><small>When disabled, the Wifi will be started only when the menu button on the PCB is pressed</small>";
+    uint16_t label = ESPUI.addControl(Label, "Wifi", labelText, Carrot, editConfigurationTab);
     ESPUI.setElementStyle(label, clearLabelStyle);
     String state = mainConfig.wifiDefaultOn ? "1" : "0";
     ESPUI.addControl(Switcher, "", state, Dark, label, &wifiModeCallback);
@@ -393,6 +477,35 @@ void UIHANDLER::setup() {
     ESPUI.addControl(Number, "OCS2 Wireless ID(0-255) - Has to match the setting in the OCS2 ESP32 - default 0",
                      String(mainConfig.ocs2MacAddressCustomByte), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) { mainConfig.ocs2MacAddressCustomByte = sender->value.toInt(); });
+    // WiFi network (station mode)
+    ESPUI.addControl(Separator, "WiFi Network ", "", None, editConfigurationTab);
+    String wifiLabelText =
+        "Connect to WiFi network"
+        "<br/><br/><small>If a SSID is set, the panel connects to this WiFi network instead of opening its own hotspot. "
+        "The webinterface is then reachable via the IP address assigned by your router or via http://&lt;hostname&gt;.local</small>"
+        "<br/><br/><small>If the network can not be reached, the hotspot is started as fallback after some seconds.</small>"
+        "<br/><br/><small>Important: ESP-NOW uses the channel of your WiFi network then. The OCS2 and ColdEnd32 have to use the "
+        "same channel, e.g. by connecting them to the same network.</small>"
+        "<br/><br/><small>Leave the SSID empty to use the hotspot.</small>";
+    ESPUI.setElementStyle(ESPUI.addControl(Label, "WiFi Network", wifiLabelText, Carrot, editConfigurationTab), clearLabelStyle);
+    ESPUI.addControl(Text, "WiFi SSID (empty = hotspot)", String(mainConfig.wifiSsid), Wetasphalt, editConfigurationTab,
+                     [](Control *sender, int type) {
+                         copyToConfigString(mainConfig.wifiSsid, sizeof(mainConfig.wifiSsid), sender->value);
+                     });
+    // The stored password is never sent to the browser. Leave the field empty to keep the stored password.
+    uint16_t wifiPasswordInput = ESPUI.addControl(
+        Text, mainConfig.wifiPassword[0] ? "WiFi Password (saved - leave empty to keep it)" : "WiFi Password", "", Wetasphalt,
+        editConfigurationTab, [](Control *sender, int type) {
+            if (sender->value.length() > 0) {
+                copyToConfigString(mainConfig.wifiPassword, sizeof(mainConfig.wifiPassword), sender->value);
+            }
+        });
+    ESPUI.setInputType(wifiPasswordInput, "password");
+    ESPUI.addControl(Text, "Hostname (empty = ESP32-Panel)", String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
+                     [](Control *sender, int type) {
+                         copyToConfigString(mainConfig.wifiHostname, sizeof(mainConfig.wifiHostname), sender->value);
+                     });
+
     // Actions
     ESPUI.addControl(Separator, "Actions ", "", None, editConfigurationTab);
 
@@ -433,7 +546,7 @@ void UIHANDLER::setup() {
 void UIHANDLER::loopTask(void *pvParameters) {
     auto *uiHandler = (UIHANDLER *) pvParameters;
     for (;;) {
-        dnsServer.processNextRequest();
+        uiHandler->handleWiFi();
 
         // Update the UI every 250ms
         if (millis() - uiHandler->lastUiUpdate_MS > 250) {
@@ -445,6 +558,22 @@ void UIHANDLER::loopTask(void *pvParameters) {
 }
 
 void UIHANDLER::updateStatusUI() {
+    String wifiStatus;
+    if (stationMode && WiFi.status() == WL_CONNECTED) {
+        wifiStatus = "Connected to " + String(mainConfig.wifiSsid) + "<br/>IP: " + WiFi.localIP().toString() + "<br/>http://" +
+                     String(getWiFiHostname()) + ".local<br/>Channel: " + String(WiFi.channel()) + ", RSSI: " + String(WiFi.RSSI()) +
+                     " dBm";
+    } else if (stationMode) {
+        wifiStatus = "Not connected to " + String(mainConfig.wifiSsid);
+    }
+    if (hotspotActive) {
+        if (wifiStatus.length()) {
+            wifiStatus += "<br/>";
+        }
+        wifiStatus += "Hotspot active: " + WiFi.softAPIP().toString();
+    }
+    ESPUI.updateLabel(statusWiFi, wifiStatus);
+
     if (PROTOCOL::hasOCS2Functions) {
         if (PROTOCOL::isOCS2Connected()) {
             ESPUI.updateLabel(statusOCS2, "successful");

@@ -10,6 +10,14 @@ class UIHANDLER {
   private:
     void         updateButtonStyleHelper(bool enabled, bool active, uint16_t *uiHandle);
     void         updateSliderHelper(bool enabled, uint16_t value, uint16_t *uiHandle);
+    void         startWiFi();
+    void         startHotspot();
+    void         handleWiFi();
+    bool         setupDone             = false;
+    bool         hotspotActive         = false;
+    bool         stationMode           = false;
+    bool         mdnsStarted           = false;
+    uint32_t     wifiConnectStart_MS   = 0;
     uint32_t     lastUiUpdate_MS = 0;
     static void  loopTask(void *pvParameters);
     TaskHandle_t loopTaskHandle;

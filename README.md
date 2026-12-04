@@ -29,6 +29,14 @@ The configuration is made in the webinterface of the ESP32. Just connect to the 
 
 The webinterface is automatically started after the software is uploaded to the esp32. You can connect to the esp32 via WiFi - it creates an hotspot named like `ESP32-Panel-XXXXXX`. Connect to that hotspot and open the browser, if I does not start automatically. The address of the webinterface should be http://192.168.4.1.
 
+### Connect to your own WiFi network
+
+Instead of opening its own hotspot, the panel can connect to your WiFi network. Enter the SSID, password and optionally a hostname in the `WiFi Network` section of the `Edit Configuration` tab and click on `Save & Restart`. After the restart the webinterface is reachable via the IP address assigned by your router (shown on the serial monitor and in the status tab) or via `http://<hostname>.local` (default `http://esp32-panel.local`).
+
+- If the WiFi network can not be reached within 20 seconds, the panel starts its hotspot as fallback, so you can still fix the settings. It keeps trying to connect in the background and stops the hotspot once connected.
+- Leave the SSID empty to use the hotspot again.
+- Important: ESP-NOW (the wireless connection to the OCS2 and ColdEnd32) uses the channel of your WiFi network then. The OCS2 ESP32 and ColdEnd32 have to use the same channel - the easiest way is to connect them to the same WiFi network as well.
+
 <img src="docs/assets/webinterface_status.png" width="300" />
 <img src="docs/assets/webinterface_show_configuration.png" width="300" />
 <img src="docs/assets/webinterface_edit_configuration.png" width="800" />
@@ -109,11 +117,14 @@ Note: I dont use the ColdEnd Poti Spit function, because there are not enough an
 
 ## Menu Button
 
-The menu button can be used to start the wifi hotspot and webinterface manually. This should be used if the webinterface is disabled in the configuration.
+The menu button can be used to start the wifi (hotspot or connection to the configured network) and webinterface manually. This should be used if the webinterface is disabled in the configuration.
 
 ## To be done
 
 # Changelog
+
+## unreleased
+- Added possibility to connect to an existing WiFi network (station mode) instead of opening a hotspot, with hotspot fallback and mDNS
 
 ## 2.0.3
 - Added Firmware flash tool 

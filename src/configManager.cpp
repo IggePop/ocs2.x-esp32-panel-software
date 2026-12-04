@@ -127,9 +127,16 @@ void CONFIGMANAGER::loadMainConfig() {
         mainConfig.displayMode                           = DisplayMode::display_default;
         mainConfig.wifiDefaultOn                         = true;
         mainConfig.communicationMode                     = CommunicationMode::automatic;
+        mainConfig.wifiSsid[0]                           = '\0';
+        mainConfig.wifiPassword[0]                       = '\0';
+        mainConfig.wifiHostname[0]                       = '\0';
     } else {
         size_t result                     = preferences.getBytes("main", &mainConfig, sizeof(mainConfig));
         CONFIGMANAGER::startConfigHotspot = false;
+        // Make sure the strings are always terminated, e.g. when loading a config saved by an older firmware
+        mainConfig.wifiSsid[sizeof(mainConfig.wifiSsid) - 1]         = '\0';
+        mainConfig.wifiPassword[sizeof(mainConfig.wifiPassword) - 1] = '\0';
+        mainConfig.wifiHostname[sizeof(mainConfig.wifiHostname) - 1] = '\0';
     }
     printMainConfig();
     DPRINTLN("------------------------------------");
@@ -171,4 +178,7 @@ void CONFIGMANAGER::printMainConfig() {
     DPRINTLN("DisplayMode: " + displayModeMapping[mainConfig.displayMode]);
     DPRINTLN("Wifi default on: " + String(mainConfig.wifiDefaultOn));
     DPRINTLN("Communication mode: " + communicationModeMapping[mainConfig.communicationMode]);
+    DPRINTLN("WiFi SSID: " + String(mainConfig.wifiSsid[0] ? mainConfig.wifiSsid : "(none - hotspot mode)"));
+    DPRINTLN("WiFi password set: " + String(mainConfig.wifiPassword[0] ? "yes" : "no"));
+    DPRINTLN("WiFi hostname: " + String(mainConfig.wifiHostname[0] ? mainConfig.wifiHostname : "(default)"));
 }

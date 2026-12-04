@@ -14,6 +14,7 @@
 
 // ESPUI libraries
 #include <DNSServer.h>
+#include <ESPmDNS.h>
 #include <ESPUI.h>
 
 #include <LEDController.h>
