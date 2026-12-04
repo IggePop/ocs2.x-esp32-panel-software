@@ -26,6 +26,7 @@
 #include <espui_handler.h>
 #include <ioConfig.h>
 #include <iocontrol.h>
+#include <ota.h>
 #include <protocol.h>
 
 // WiFi libraries

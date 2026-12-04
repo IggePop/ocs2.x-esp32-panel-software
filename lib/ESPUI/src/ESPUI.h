@@ -199,6 +199,9 @@ public:
 
     void updateVisibility(uint16_t id, bool visibility, int clientId = -1);
 
+    // ESP32-Panel: access to the webserver to register additional routes (e.g. OTA update), valid after begin()
+    AsyncWebServer* getServer() { return server; }
+
     // Variables
     const char* ui_title = "ESPUI"; // Store UI Title and Header Name
     Control* controls = nullptr;

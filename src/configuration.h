@@ -18,6 +18,12 @@
 // Time in ms a single reconnect attempt may take while the fallback hotspot is active
 #define WIFI_STATION_RETRY_TIMEOUT_MS 15000
 
+// Over-the-air updates (webinterface http://<ip>/update and PlatformIO env ESP32-Panel-OTA).
+// Only available while the webinterface/WiFi is running.
+#define USE_OTA_UPDATE   // Comment this line to disable OTA updates
+// Uncomment to protect OTA updates with a password (webinterface user: admin). Also set it as upload_flags in platformio.ini
+// #define OTA_PASSWORD "change-me"
+
 // Time in ms we wait between sending measured inputs over WiFi
 // Typical values for different purposes:
 // - Control inputs like joystick or potentiometer: 50ms

@@ -201,6 +201,13 @@ void UIHANDLER::handleWiFi() {
                      ".local in your browser");
             if (MDNS.begin(getWiFiHostname())) {
                 MDNS.addService("http", "tcp", 80);
+#ifdef USE_OTA_UPDATE
+    #ifdef OTA_PASSWORD
+                MDNS.enableArduino(3232, true);
+    #else
+                MDNS.enableArduino(3232, false);
+    #endif
+#endif
                 DPRINTLN("mDNS responder started");
             }
             mdnsStarted = true;
@@ -571,6 +578,15 @@ void UIHANDLER::setup() {
                      &resetAndRestartCallback);
 
     // Calibration Tab
+#ifdef USE_OTA_UPDATE
+    // Firmware Update
+    ESPUI.addControl(Separator, "Firmware Update ", "", None, editConfigurationTab);
+    String otaText = "Installed version: " + String(FIRMWARE_VERSION) +
+                     "<br/><br/><a href='/update' style='color:#fff;font-weight:bold'>&rarr; Open firmware update page</a>"
+                     "<br/><br/><small>Upload the firmware.bin to update the panel over WiFi. The configuration is kept.</small>";
+    ESPUI.setElementStyle(ESPUI.addControl(Label, "Firmware Update", otaText, Carrot, editConfigurationTab), clearLabelStyle);
+#endif
+
     calibrationTab = ESPUI.addControl(Tab, "", "Calibration");
     // clang-format off
     String curCalibrationConfig = "<table>"
@@ -595,6 +611,10 @@ void UIHANDLER::setup() {
 
     ESPUI.begin("ESP32 Panel");
 
+#ifdef USE_OTA_UPDATE
+    otaHandler.setup(ESPUI.getServer(), getWiFiHostname());
+#endif
+
     // Create loop task
     xTaskCreatePinnedToCore(UIHANDLER::loopTask, "uiHandler loop", 5000, this, 1, &loopTaskHandle, 1);
 }
@@ -603,6 +623,9 @@ void UIHANDLER::loopTask(void *pvParameters) {
     auto *uiHandler = (UIHANDLER *) pvParameters;
     for (;;) {
         uiHandler->handleWiFi();
+#ifdef USE_OTA_UPDATE
+        otaHandler.loop();
+#endif
 
         // Update the UI every 250ms
         if (millis() - uiHandler->lastUiUpdate_MS > 250) {

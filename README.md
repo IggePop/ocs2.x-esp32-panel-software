@@ -42,6 +42,15 @@ Instead of opening its own hotspot, the panel can connect to your WiFi network. 
 <img src="docs/assets/webinterface_edit_configuration.png" width="800" />
 <img src="docs/assets/webinterface_calibration.png" width="300" />
 
+### Firmware update over WiFi (OTA)
+
+While the webinterface is running, the firmware can be updated over WiFi - no USB cable needed. The configuration is kept.
+
+- **Webinterface:** Open `http://192.168.4.1/update` - or `http://<ip>/update` / `http://esp32-panel.local/update` if the panel is connected to your WiFi network - (or use the link in the `Edit Configuration` tab) and upload the `firmware.bin`. After building with PlatformIO it is located at `.pio/build/ESP32-Panel/firmware.bin`. Note: the merged `docs/firmware/esp32_panel_latest.bin` for the web flash tool can not be used for OTA updates.
+- **PlatformIO:** Connect to the hotspot of the panel and run `pio run -e ESP32-Panel-OTA -t upload`. If the panel is connected to your WiFi network, change `upload_port` in the `ESP32-Panel-OTA` section of `platformio.ini`.
+- **Password:** OTA updates are not protected by default, like the rest of the webinterface. To require a password, uncomment `#define OTA_PASSWORD` in `src/configuration.h` (webinterface user: `admin`) and set the same password as `upload_flags = --auth=...` in `platformio.ini`.
+- To disable OTA updates completely, comment out `#define USE_OTA_UPDATE` in `src/configuration.h`.
+
 ### Disable webinterface
 
 The webinterface functionality does not interfere with the normal functionality of the esp32. But If you want to disable the webinterface, just comment out the line `#define USE_WIFI_WEBINTERFACE` in the `src/configuration.h` file.
@@ -125,6 +134,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 
 ## unreleased
 - Added possibility to connect to an existing WiFi network (station mode) instead of opening a hotspot, with hotspot fallback and mDNS
+- Added firmware updates over WiFi (OTA) via webinterface (`/update`) and PlatformIO (`ESP32-Panel-OTA` environment)
 
 ## 2.0.3
 - Added Firmware flash tool 
