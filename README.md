@@ -51,6 +51,19 @@ While the webinterface is running, the firmware can be updated over WiFi - no US
 - **Password:** OTA updates are not protected by default, like the rest of the webinterface. To require a password, uncomment `#define OTA_PASSWORD` in `src/configuration.h` (webinterface user: `admin`) and set the same password as `upload_flags = --auth=...` in `platformio.ini`.
 - To disable OTA updates completely, comment out `#define USE_OTA_UPDATE` in `src/configuration.h`.
 
+### Password protection
+
+By default the hotspot is open and everybody connected to it can change the configuration. Passwords are set in the `Edit Configuration` tab, section `Security`, and become active after `Save & Restart`:
+
+- **Hotspot password** - WPA2 password for the panel's own hotspot (8 to 63 characters).
+- **Login user / Login password** - the browser asks for them. The password needs 6 to 64 characters. The login protects the webinterface and the firmware update page `/update`. The diagnostics page `/diag` stays reachable without login (it shows no passwords, but e.g. the name of the WiFi network). Without a login password there is no login.
+- **Login also for the websocket** (on by default) - all actions of the webinterface run over a websocket connection. Some browsers do not send the login for it. If the page loads but does not react, switch this off - then only loading the pages is protected.
+- **Remove passwords** - removes the hotspot password and the login.
+
+Passwords are never sent to the browser. Leave a password field empty to keep the stored password. `Reset & Restart` removes them as well.
+
+**Forgotten password:** hold the menu button on the PCB while powering on the panel. Then hotspot and webinterface run without passwords until the next restart, and new passwords can be set.
+
 ### Disable webinterface
 
 The webinterface functionality does not interfere with the normal functionality of the esp32. But If you want to disable the webinterface, just comment out the line `#define USE_WIFI_WEBINTERFACE` in the `src/configuration.h` file.
@@ -140,6 +153,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - Added WiFi diagnostics page `http://<panel>/diag` (connection events with disconnect reasons, reset reason, memory)
 - Updated the web libraries (ESPUI 2.3.0, ESP32Async ESPAsyncWebServer 3.12.1 / AsyncTCP, ArduinoJson 7). Fixes the webinterface loading only partially and the network hanging after some time
 - Reduced RAM usage by ~50 kB (one task for all inputs instead of one task per input, input function names stored only once, shorter select option values) - the webinterface needs this memory when the browser opens several connections at once
+- Added optional password for the hotspot and optional login for the webinterface, configured in the webinterface (recovery: hold the menu button while powering on)
 
 ## 2.0.3
 - Added Firmware flash tool 

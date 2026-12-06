@@ -7,6 +7,7 @@ CONFIGURATION      mainConfig        = {};
 CONFIGMANAGER      configManager;
 
 bool CONFIGMANAGER::startConfigHotspot = false;
+bool CONFIGMANAGER::securityRecovery   = false;
 
 void CONFIGMANAGER::setup() {
     preferences.begin("config", false);
@@ -130,6 +131,10 @@ void CONFIGMANAGER::loadMainConfig() {
         mainConfig.wifiSsid[0]                           = '\0';
         mainConfig.wifiPassword[0]                       = '\0';
         mainConfig.wifiHostname[0]                       = '\0';
+        mainConfig.hotspotPassword[0]                    = '\0';
+        mainConfig.webUsername[0]                        = '\0';
+        mainConfig.webPassword[0]                        = '\0';
+        mainConfig.webLoginSkipWebsocket                 = false;
     } else {
         size_t result                     = preferences.getBytes("main", &mainConfig, sizeof(mainConfig));
         CONFIGMANAGER::startConfigHotspot = false;
@@ -137,6 +142,9 @@ void CONFIGMANAGER::loadMainConfig() {
         mainConfig.wifiSsid[sizeof(mainConfig.wifiSsid) - 1]         = '\0';
         mainConfig.wifiPassword[sizeof(mainConfig.wifiPassword) - 1] = '\0';
         mainConfig.wifiHostname[sizeof(mainConfig.wifiHostname) - 1] = '\0';
+        mainConfig.hotspotPassword[sizeof(mainConfig.hotspotPassword) - 1] = '\0';
+        mainConfig.webUsername[sizeof(mainConfig.webUsername) - 1]         = '\0';
+        mainConfig.webPassword[sizeof(mainConfig.webPassword) - 1]         = '\0';
     }
     printMainConfig();
     DPRINTLN("------------------------------------");
@@ -181,4 +189,6 @@ void CONFIGMANAGER::printMainConfig() {
     DPRINTLN("WiFi SSID: " + String(mainConfig.wifiSsid[0] ? mainConfig.wifiSsid : "(none - hotspot mode)"));
     DPRINTLN("WiFi password set: " + String(mainConfig.wifiPassword[0] ? "yes" : "no"));
     DPRINTLN("WiFi hostname: " + String(mainConfig.wifiHostname[0] ? mainConfig.wifiHostname : "(default)"));
+    DPRINTLN("Hotspot password set: " + String(mainConfig.hotspotPassword[0] ? "yes" : "no"));
+    DPRINTLN("Webinterface login: " + String(mainConfig.webPassword[0] ? "active" : "off"));
 }

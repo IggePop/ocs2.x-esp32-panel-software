@@ -33,6 +33,11 @@ typedef struct {
     char wifiSsid[33];       // SSID of the WiFi network to connect to. Empty = start own hotspot
     char wifiPassword[65];   // Password of the WiFi network
     char wifiHostname[33];   // Hostname used for DHCP and mDNS. Empty = default hostname
+    // Security settings (configured in the webinterface)
+    char hotspotPassword[64];   // WPA2 password of the hotspot, 8-63 characters. Empty = open hotspot
+    char webUsername[33];       // Login user of the webinterface. Empty = "admin"
+    char webPassword[65];       // Login password of the webinterface. Empty = no login
+    bool webLoginSkipWebsocket; // true = the websocket is not protected (for browsers that do not send the login)
 } CONFIGURATION;
 
 extern CALIBRATION_CONFIG calibrationConfig;
@@ -42,6 +47,8 @@ class CONFIGMANAGER {
   public:
     // This is used to start the config hotspot, if there is no config is not saved in the memory
     static bool startConfigHotspot;
+    // Menu button held while powering on: hotspot and webinterface without passwords for this session
+    static bool securityRecovery;
 
     void setup();
 

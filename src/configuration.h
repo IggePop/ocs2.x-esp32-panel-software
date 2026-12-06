@@ -24,6 +24,10 @@
 // Uncomment to protect OTA updates with a password (webinterface user: admin). Also set it as upload_flags in platformio.ini
 // #define OTA_PASSWORD "change-me"
 
+// Passwords for the hotspot and the login of the webinterface are configured in the webinterface ("Security").
+// Forgotten password: hold the menu button on the PCB while powering on the panel - then hotspot and webinterface
+// run without passwords for this session and new passwords can be set.
+
 // Time in ms we wait between sending measured inputs over WiFi
 // Typical values for different purposes:
 // - Control inputs like joystick or potentiometer: 50ms

@@ -147,6 +147,30 @@ void copyToConfigString(char *target, size_t size, const String &value) {
     target[size - 1] = '\0';
 }
 
+// Login data used by the webserver. Copied once when the webinterface starts, so changes in the webinterface only
+// become active after "Save & Restart" - otherwise typing a password without saving would lock out the user.
+static char activeWebUsername[sizeof(CONFIGURATION::webUsername)];
+static char activeWebPassword[sizeof(CONFIGURATION::webPassword)];
+static bool activeWebLoginSkipWebsocket = false;
+
+static const char *webLoginUsername() { return mainConfig.webUsername[0] ? mainConfig.webUsername : "admin"; }
+
+static uint16_t securityStatusLabel;
+
+static String securityStatusText() {
+    String t;
+    if (CONFIGMANAGER::securityRecovery) {
+        t += "<b>Recovery mode</b> (menu button held while starting): no passwords active in this session.<br/>";
+    }
+    t += String("Hotspot: ") + (mainConfig.hotspotPassword[0] ? "password set" : "open") + "<br/>";
+    t += String("Login: ") + (mainConfig.webPassword[0] ? String("active, user '") + webLoginUsername() + "'" : String("off"));
+    if (mainConfig.webPassword[0]) {
+        t += mainConfig.webLoginSkipWebsocket ? " (websocket not protected)" : " (incl. websocket)";
+    }
+    t += "<br/><small>Changes are active after Save &amp; Restart.</small>";
+    return t;
+}
+
 void UIHANDLER::startHotspot() {
     if (hotspotActive) {
         return;
@@ -161,7 +185,10 @@ void UIHANDLER::startHotspot() {
     }
     char ssid[30];
     snprintf(ssid, sizeof(ssid), "ESP32-Panel-%06X", chipId);
-    WiFi.softAP(ssid, NULL, 1);
+    size_t hotspotPasswordLength = strlen(mainConfig.hotspotPassword);
+    bool   useHotspotPassword    = !CONFIGMANAGER::securityRecovery && hotspotPasswordLength >= 8 && hotspotPasswordLength <= 63;
+    WiFi.softAP(ssid, useHotspotPassword ? mainConfig.hotspotPassword : NULL, 1);
+    DPRINTLN(String("Hotspot ") + (useHotspotPassword ? "protected by password" : "open (no password)"));
 
     dnsServer.start(DNS_PORT, "*", apIP);
     hotspotActive = true;
@@ -581,6 +608,101 @@ void UIHANDLER::setup() {
     ESPUI.addControl(Text, "Hostname (empty = ESP32-Panel)", String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) { copyHostnameToConfig(sender->value); });
 
+    // Security: passwords are never sent to the browser. Empty fields keep the stored value.
+    ESPUI.addControl(Separator, "Security ", "", None, editConfigurationTab);
+    String securityLabelText =
+        "Passwords"
+        "<br/><br/><small>Hotspot password: WPA2 password of the panel's own hotspot, 8-63 characters.</small>"
+        "<br/><br/><small>Login: the browser asks for user and password before the webinterface and the firmware update "
+        "page can be used. The diagnostics page /diag stays reachable without login.</small>"
+        "<br/><br/><small>Leave a password field empty to keep the stored password.</small>"
+        "<br/><br/><small><b>Forgotten password:</b> hold the menu button on the PCB while powering on the panel. Then "
+        "hotspot and webinterface run without passwords until the next restart and new passwords can be set.</small>";
+    ESPUI.setElementStyle(ESPUI.addControl(Label, "Security", securityLabelText, Carrot, editConfigurationTab), clearLabelStyle);
+    securityStatusLabel = ESPUI.addControl(Label, "Security status", securityStatusText(), Dark, editConfigurationTab);
+
+    uint16_t hotspotPasswordInput = ESPUI.addControl(
+        Text, "Hotspot password (8-63 characters)", "", Wetasphalt, editConfigurationTab, [](Control *sender, int type) {
+            size_t length = sender->value.length();
+            if (length == 0) {
+                return;
+            }
+            if (length < 8 || length > 63) {
+                ESPUI.updateLabel(securityStatusLabel, "<b>Hotspot password not changed: it needs 8-63 characters.</b><br/>" +
+                                                           securityStatusText());
+                return;
+            }
+            copyToConfigString(mainConfig.hotspotPassword, sizeof(mainConfig.hotspotPassword), sender->value);
+            DPRINTLN("Security: hotspot password changed (active after Save & Restart)");
+            ESPUI.updateLabel(securityStatusLabel, securityStatusText());
+        });
+    ESPUI.setInputType(hotspotPasswordInput, "password");
+
+    ESPUI.addControl(Text, "Login user (empty = admin)", String(mainConfig.webUsername), Wetasphalt, editConfigurationTab,
+                     [](Control *sender, int type) {
+                         copyToConfigString(mainConfig.webUsername, sizeof(mainConfig.webUsername), sender->value);
+                         DPRINTLN("Security: login user changed to '" + sender->value + "'");
+                         ESPUI.updateLabel(securityStatusLabel, securityStatusText());
+                     });
+    uint16_t webPasswordInput =
+        ESPUI.addControl(Text, "Login password (6-64 characters)", "", Wetasphalt, editConfigurationTab, [](Control *sender, int type) {
+            size_t length = sender->value.length();
+            if (length == 0) {
+                return;
+            }
+            if (length < 6 || length > 64) {
+                ESPUI.updateLabel(securityStatusLabel, "<b>Login password not changed: it needs 6-64 characters.</b><br/>" +
+                                                           securityStatusText());
+                return;
+            }
+            copyToConfigString(mainConfig.webPassword, sizeof(mainConfig.webPassword), sender->value);
+            DPRINTLN("Security: login password changed (active after Save & Restart)");
+            ESPUI.updateLabel(securityStatusLabel, securityStatusText());
+        });
+    ESPUI.setInputType(webPasswordInput, "password");
+
+    // Browser side helpers (ESPUI serves them as /js/custom.js):
+    // - Text fields send their value when they lose the focus. Clicking a button does not always move the focus
+    //   (ESPUI prevents it for touch), so "Save & Restart" was handled before the last entered value arrived.
+    //   Leave the active input field before every button press, so its value is sent first.
+    // - Check the password length directly in the browser and show a message; invalid values are not sent.
+    static String customJs;
+    customJs = "(function(){"
+               "function leaveInput(e){var b=e.target.closest?e.target.closest('button'):null;if(!b)return;"
+               "var a=document.activeElement;if(a&&a!==b&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur();}"
+               "document.addEventListener('mousedown',leaveInput,true);"
+               "document.addEventListener('touchstart',leaveInput,true);"
+               "function check(id,min,max,name){document.addEventListener('change',function(e){"
+               "if(e.target.id!=='text'+id)return;var l=e.target.value.length;"
+               "if(l>0&&(l<min||l>max)){e.stopPropagation();e.target.value='';"
+               "alert(name+' not changed: it needs '+min+' to '+max+' characters.');}},true);}"
+               "check(" + String(hotspotPasswordInput) + ",8,63,'Hotspot password');"
+               "check(" + String(webPasswordInput) + ",6,64,'Login password');"
+               "})();";
+    ESPUI.setCustomJS(customJs.c_str());
+
+    String websocketLabelText =
+        "Login also for the websocket"
+        "<br/><br/><small>All actions of the webinterface run over a websocket connection. Some browsers do not send the "
+        "login for it - if the page loads but does not react, switch this off. Then only loading the pages is protected.</small>";
+    uint16_t websocketLabel = ESPUI.addControl(Label, "Websocket", websocketLabelText, Carrot, editConfigurationTab);
+    ESPUI.setElementStyle(websocketLabel, clearLabelStyle);
+    ESPUI.addControl(Switcher, "", mainConfig.webLoginSkipWebsocket ? "0" : "1", Dark, websocketLabel, [](Control *sender, int type) {
+        mainConfig.webLoginSkipWebsocket = sender->value != "1";
+        ESPUI.updateLabel(securityStatusLabel, securityStatusText());
+    });
+
+    ESPUI.addControl(Button, "Remove hotspot password and login", "Remove passwords", Alizarin, editConfigurationTab,
+                     [](Control *sender, int type) {
+                         if (type != B_UP) {
+                             return;
+                         }
+                         mainConfig.hotspotPassword[0] = '\0';
+                         mainConfig.webPassword[0]     = '\0';
+                         DPRINTLN("Security: passwords removed (active after Save & Restart)");
+                         ESPUI.updateLabel(securityStatusLabel, securityStatusText());
+                     });
+
     // Actions
     ESPUI.addControl(Separator, "Actions ", "", None, editConfigurationTab);
 
@@ -642,6 +764,29 @@ void UIHANDLER::setup() {
     // WiFi diagnostics page
     ESPUI.WebServer()->on("/diag", HTTP_GET, [](AsyncWebServerRequest *request) {
         request->send(200, "text/plain", wifiDiag.statusText());
+    });
+
+    // Login for everything the webserver serves (webinterface, websocket, /update) - except the diagnostics page /diag,
+    // which shows no passwords and should stay reachable for troubleshooting.
+    // A middleware runs before every request handler, so no change in ESPUI is needed (ESPUI itself can not
+    // protect the websocket, WS_AUTHENTICATION is fixed to false there).
+    // No login in recovery mode (menu button held while starting) or if no password is set
+    if (!CONFIGMANAGER::securityRecovery) {
+        strlcpy(activeWebUsername, webLoginUsername(), sizeof(activeWebUsername));
+        strlcpy(activeWebPassword, mainConfig.webPassword, sizeof(activeWebPassword));
+        activeWebLoginSkipWebsocket = mainConfig.webLoginSkipWebsocket;
+    }
+    ESPUI.WebServer()->addMiddleware([](AsyncWebServerRequest *request, ArMiddlewareNext next) {
+        if (activeWebPassword[0] == '\0' || request->url() == "/diag" ||
+            (activeWebLoginSkipWebsocket && request->url() == "/ws")) {
+            next();
+            return;
+        }
+        if (!request->authenticate(activeWebUsername, activeWebPassword)) {
+            request->requestAuthentication(AsyncAuthType::AUTH_BASIC, "ESP32 Panel");
+            return;
+        }
+        next();
     });
 
     // Create loop task
