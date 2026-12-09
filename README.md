@@ -137,6 +137,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - Added firmware updates over WiFi (OTA) via webinterface (`/update`) and PlatformIO (`ESP32-Panel-OTA` environment)
 - ESP-NOW: if the OCS2/ColdEnd32 does not answer, only a probe message per second is sent instead of the full rate
 - Fixed a crash when the OCS2 reports that the panel is ignored
+- Added WiFi diagnostics page `http://<panel>/diag` (connection events with disconnect reasons, reset reason, memory)
 
 ## 2.0.3
 - Added Firmware flash tool 

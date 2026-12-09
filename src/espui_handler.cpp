@@ -263,6 +263,7 @@ void UIHANDLER::setup() {
     setupDone = true;
     // ESPUI.setVerbosity(Verbosity::VerboseJSON);
     startWiFi();
+    WIFIDIAG::memMark("after WiFi start");
 
     statusTab = ESPUI.addControl(Tab, "", "Status");
 
@@ -609,11 +610,20 @@ void UIHANDLER::setup() {
     ESPUI.addControl(Separator, "Actions ", "", None, calibrationTab);
     ESPUI.addControl(Button, "Start Calibration", "Start", Peterriver, calibrationTab, &startCalibrationCallback);
 
+    WIFIDIAG::memMark("after ESPUI controls");
     ESPUI.begin("ESP32 Panel");
+    WIFIDIAG::memMark("after ESPUI.begin (webserver)");
 
 #ifdef USE_OTA_UPDATE
     otaHandler.setup(ESPUI.getServer(), getWiFiHostname());
 #endif
+
+    WIFIDIAG::memMark("after OTA setup");
+
+    // WiFi diagnostics page
+    ESPUI.getServer()->on("/diag", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->send(200, "text/plain", wifiDiag.statusText());
+    });
 
     // Create loop task
     xTaskCreatePinnedToCore(UIHANDLER::loopTask, "uiHandler loop", 5000, this, 1, &loopTaskHandle, 1);
@@ -623,6 +633,7 @@ void UIHANDLER::loopTask(void *pvParameters) {
     auto *uiHandler = (UIHANDLER *) pvParameters;
     for (;;) {
         uiHandler->handleWiFi();
+        wifiDiag.loop();
 #ifdef USE_OTA_UPDATE
         otaHandler.loop();
 #endif

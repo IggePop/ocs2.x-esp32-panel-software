@@ -27,6 +27,7 @@
 #include <ioConfig.h>
 #include <iocontrol.h>
 #include <ota.h>
+#include <wifiDiag.h>
 #include <protocol.h>
 
 // WiFi libraries
