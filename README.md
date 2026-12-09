@@ -138,6 +138,8 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - ESP-NOW: if the OCS2/ColdEnd32 does not answer, only a probe message per second is sent instead of the full rate
 - Fixed a crash when the OCS2 reports that the panel is ignored
 - Added WiFi diagnostics page `http://<panel>/diag` (connection events with disconnect reasons, reset reason, memory)
+- Updated the web libraries (ESPUI 2.3.0, ESP32Async ESPAsyncWebServer 3.12.1 / AsyncTCP, ArduinoJson 7). Fixes the webinterface loading only partially and the network hanging after some time
+- Reduced RAM usage by ~50 kB (one task for all inputs instead of one task per input, input function names stored only once, shorter select option values) - the webinterface needs this memory when the browser opens several connections at once
 
 ## 2.0.3
 - Added Firmware flash tool 

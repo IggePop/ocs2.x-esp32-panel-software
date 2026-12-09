@@ -56,66 +56,11 @@ enum InputFunctions {
     func_empty
 };
 
-// clang-format off
-static String allInputFunctions[]{
-    "ocs2 joystick X",
-    "osc2 joystick Y",
-    "osc2 joystick Z",
-    "ocs2 feedrate",
-    "ocs2 rotation speed",
-    "ocs2 ok",
-    "ocs2 autosquare",
-    "ocs2 motor start",
-    "ocs2 program start",
-    "ocs2 axis X select",
-    "ocs2 axis Y select",
-    "ocs2 axis Z select",
-    "ocs2 ena - enable",
-    "ocs2 speed 1",
-    "ocs2 speed 2",
-    "ocs2 output 1",
-    "ocs2 output 2",
-    "ocs2 output 3",
-    "ocs2 output 4",
-    "esp32 panel menu",
-    "coldend button mist",
-    "coldend button fast",
-    "coldend button air",
-    "coldend poti spit",
-    "coldend poti mist",
-    "empty"};
-
-static String digitalInputFunctions[]{
-    "ocs2 ok",
-    "ocs2 autosquare",
-    "ocs2 motor start",
-    "ocs2 program start",
-    "ocs2 axis X select",
-    "ocs2 axis Y select",
-    "ocs2 axis Z select",
-    "ocs2 ena - enable",
-    "ocs2 speed 1",
-    "ocs2 speed 2",
-    "ocs2 output 1",
-    "ocs2 output 2",
-    "ocs2 output 3",
-    "ocs2 output 4",
-    "esp32 panel menu",
-    "coldend button mist",
-    "coldend button fast",
-    "coldend button air",
-    "empty"};
-
-static String analogInputFunctions[]{
-    "ocs2 joystick X",
-    "osc2 joystick Y",
-    "osc2 joystick Z",
-    "ocs2 feedrate",
-    "ocs2 rotation speed",
-    "coldend poti spit",
-    "coldend poti mist",
-    "empty"};
-// clang-format on
+// Names of the input functions. Defined once in ioConfig.cpp - as "static" in this header every .cpp file had its own
+// copy of all strings in RAM. Order of allInputFunctions has to match the InputFunctions enum.
+extern String allInputFunctions[InputFunctions::func_empty + 1];
+extern String digitalInputFunctions[19];
+extern String analogInputFunctions[8];
 
 enum GPIO_TYPE {
     GPIO_TYPE_INPUT,
@@ -127,11 +72,11 @@ enum GPIO_TYPE {
 
 class GPIO_CLASS {
   private:
-    bool         active = false;
-    static void  updateTask(void *pvParameters);
-    TaskHandle_t taskHandle;
+    bool active = false;
 
   public:
+    // true if the input has to be updated regularly (debounced button or filtered analog input)
+    bool           polled = false;
     InputFunctions function;
     GPIO_TYPE      type;
     uint8_t        pin;
@@ -144,12 +89,17 @@ class GPIO_CLASS {
     void init();
 
     uint16_t read();
+    // Called regularly by the IOCONFIG update task
+    void update();
 };
 
 class IOCONFIG {
   private:
     // 16 GPIOs - see enum Inputs
     GPIO_CLASS gpio[16];
+    // One task updates all inputs. Before, every input had its own task (17 tasks, ~34 kB RAM).
+    TaskHandle_t updateTaskHandle = nullptr;
+    static void  updateTask(void *pvParameters);
 
   public:
     IOCONFIG();

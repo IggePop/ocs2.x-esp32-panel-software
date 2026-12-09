@@ -87,16 +87,27 @@ void resetAndRestartCallback(Control *sender, int type) {
 
 void startCalibrationCallback(Control *sender, int type) { ioControl.startCalibration(); }
 
-void extendedCallback(Control *sender, int type, void *param) {
-    // map value to a function
-    byte functionIndex = 99;
-    for (byte i = 0; i < 26; i++) {
-        if (sender->value == allInputFunctions[i]) {
-            functionIndex = i;
-            break;
+// The options of the input mapping selects have the index of the function in allInputFunctions as value (e.g. "7")
+// instead of the function name. Short values are stored inside the String object (no extra heap), the displayed
+// label still is the function name. Saves ~11 kB RAM for the ~270 options.
+static String functionValue(const String &functionName) {
+    const size_t count = sizeof(allInputFunctions) / sizeof(allInputFunctions[0]);
+    for (size_t i = 0; i < count; i++) {
+        if (allInputFunctions[i] == functionName) {
+            return String(i);
         }
     }
+    return String(InputFunctions::func_empty);
+}
 
+void extendedCallback(Control *sender, int type, void *param) {
+    // map value (function index) to a function
+    const long count         = sizeof(allInputFunctions) / sizeof(allInputFunctions[0]);
+    long       functionIndex = sender->value.toInt();
+    if (functionIndex < 0 || functionIndex >= count || (functionIndex == 0 && sender->value != "0")) {
+        DPRINTLN("Invalid input function value: " + sender->value);
+        return;
+    }
     mainConfig.inputs[(int) param] = (InputFunctions) functionIndex;
 }
 
@@ -416,105 +427,105 @@ void UIHANDLER::setup() {
     // Analog Inputs
     ESPUI.addControl(Separator, "Analog Inputs - these can be used for analog functions", "", None, editConfigurationTab);
     uiHandles[Inputs::in_joystickX] =
-        ESPUI.addControl(Select, "Map Joystick X Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_joystickX]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Joystick X Input to..", String((int) mainConfig.inputs[Inputs::in_joystickX]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickX);
     for (auto const &v : analogInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_joystickX]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_joystickX]);
     }
     uiHandles[Inputs::in_joystickY] =
-        ESPUI.addControl(Select, "Map Joystick Y Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_joystickY]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Joystick Y Input to..", String((int) mainConfig.inputs[Inputs::in_joystickY]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickY);
     for (auto const &v : analogInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_joystickY]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_joystickY]);
     }
     uiHandles[Inputs::in_joystickZ] =
-        ESPUI.addControl(Select, "Map Joystick Z Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_joystickZ]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Joystick Z Input to..", String((int) mainConfig.inputs[Inputs::in_joystickZ]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickZ);
     for (auto const &v : analogInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_joystickZ]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_joystickZ]);
     }
     uiHandles[Inputs::in_feedrate] =
-        ESPUI.addControl(Select, "Map Feedrate Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_feedrate]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Feedrate Input to..", String((int) mainConfig.inputs[Inputs::in_feedrate]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_feedrate);
     for (auto const &v : analogInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_feedrate]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_feedrate]);
     }
     uiHandles[Inputs::in_rotationSpeed] =
-        ESPUI.addControl(Select, "Map Rotation Speed Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_rotationSpeed]],
+        ESPUI.addControl(Select, "Map Rotation Speed Input to..", String((int) mainConfig.inputs[Inputs::in_rotationSpeed]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_rotationSpeed);
     for (auto const &v : allInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_rotationSpeed]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_rotationSpeed]);
     }
     uiHandles[Inputs::in_programStartButton] =
-        ESPUI.addControl(Select, "Map Program Start Button Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_programStartButton]],
+        ESPUI.addControl(Select, "Map Program Start Button Input to..", String((int) mainConfig.inputs[Inputs::in_programStartButton]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_programStartButton);
     for (auto const &v : allInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_programStartButton]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_programStartButton]);
     }
 
     // Digital Inputs
     ESPUI.addControl(Separator, "Digital Inputs - these can be used for digital functions ", "", None, editConfigurationTab);
 
     uiHandles[Inputs::in_okButton] =
-        ESPUI.addControl(Select, "Map OK Button Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_okButton]], Wetasphalt,
+        ESPUI.addControl(Select, "Map OK Button Input to..", String((int) mainConfig.inputs[Inputs::in_okButton]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_okButton);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_okButton]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_okButton]);
     }
     uiHandles[Inputs::in_autosquareButton] =
-        ESPUI.addControl(Select, "Map Auto Square Button Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_autosquareButton]],
+        ESPUI.addControl(Select, "Map Auto Square Button Input to..", String((int) mainConfig.inputs[Inputs::in_autosquareButton]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_autosquareButton);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_autosquareButton]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_autosquareButton]);
     }
     uiHandles[Inputs::in_motorStartButton] =
-        ESPUI.addControl(Select, "Map Motor Start Button Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_motorStartButton]],
+        ESPUI.addControl(Select, "Map Motor Start Button Input to..", String((int) mainConfig.inputs[Inputs::in_motorStartButton]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_motorStartButton);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_motorStartButton]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_motorStartButton]);
     }
     uiHandles[Inputs::in_axisXSelect] =
-        ESPUI.addControl(Select, "Map Axis X Select Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_axisXSelect]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Axis X Select Input to..", String((int) mainConfig.inputs[Inputs::in_axisXSelect]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_axisXSelect);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_axisXSelect]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_axisXSelect]);
     }
     uiHandles[Inputs::in_axisYSelect] =
-        ESPUI.addControl(Select, "Map Axis Y Select Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_axisYSelect]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Axis Y Select Input to..", String((int) mainConfig.inputs[Inputs::in_axisYSelect]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_axisYSelect);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_axisYSelect]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_axisYSelect]);
     }
     uiHandles[Inputs::in_axisZSelect] =
-        ESPUI.addControl(Select, "Map Axis Z Select Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_axisZSelect]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Axis Z Select Input to..", String((int) mainConfig.inputs[Inputs::in_axisZSelect]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_axisZSelect);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_axisZSelect]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_axisZSelect]);
     }
     uiHandles[Inputs::in_button1] =
-        ESPUI.addControl(Select, "Map Button 1 Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_button1]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Button 1 Input to..", String((int) mainConfig.inputs[Inputs::in_button1]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button1);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_button1]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button1]);
     }
     uiHandles[Inputs::in_button2] =
-        ESPUI.addControl(Select, "Map Button 2 Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_button2]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Button 2 Input to..", String((int) mainConfig.inputs[Inputs::in_button2]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button2);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_button2]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button2]);
     }
     uiHandles[Inputs::in_button3] =
-        ESPUI.addControl(Select, "Map Button 3 Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_button3]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Button 3 Input to..", String((int) mainConfig.inputs[Inputs::in_button3]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button3);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_button3]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button3]);
     }
 
     uiHandles[Inputs::in_button4] =
-        ESPUI.addControl(Select, "Map Button 4 Input to..", allInputFunctions[mainConfig.inputs[Inputs::in_button4]], Wetasphalt,
+        ESPUI.addControl(Select, "Map Button 4 Input to..", String((int) mainConfig.inputs[Inputs::in_button4]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button4);
     for (auto const &v : digitalInputFunctions) {
-        ESPUI.addControl(Option, v.c_str(), v, None, uiHandles[Inputs::in_button4]);
+        ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button4]);
     }
     // Display
     ESPUI.addControl(Separator, "Display Settings ", "", None, editConfigurationTab);
@@ -610,18 +621,26 @@ void UIHANDLER::setup() {
     ESPUI.addControl(Separator, "Actions ", "", None, calibrationTab);
     ESPUI.addControl(Button, "Start Calibration", "Start", Peterriver, calibrationTab, &startCalibrationCallback);
 
+    // Send the UI in parts of max. 5 controls. Without a limit the ESP32 runs out of memory while building the first
+    // part of the ~350 controls and crashes (JSON document + serialized string + copy in the websocket queue).
+    // The size limits must stay large: ESPUI estimates 3 bytes per value character and splits ("fragments") larger
+    // controls - and that fragment code crashes with ArduinoJson 7 (ESPUI 2.3.0 copies a JSON object into itself,
+    // endless recursion). 8000 keeps even the large calibration/OCS2 status tables in one piece.
     WIFIDIAG::memMark("after ESPUI controls");
+    ESPUI.jsonInitialDocumentSize = 8000;
+    ESPUI.jsonUpdateDocumentSize  = 8000;
+    ESPUI.jsonChunkNumberMax      = 5;
     ESPUI.begin("ESP32 Panel");
     WIFIDIAG::memMark("after ESPUI.begin (webserver)");
 
 #ifdef USE_OTA_UPDATE
-    otaHandler.setup(ESPUI.getServer(), getWiFiHostname());
+    otaHandler.setup(ESPUI.WebServer(), getWiFiHostname());
 #endif
 
     WIFIDIAG::memMark("after OTA setup");
 
     // WiFi diagnostics page
-    ESPUI.getServer()->on("/diag", HTTP_GET, [](AsyncWebServerRequest *request) {
+    ESPUI.WebServer()->on("/diag", HTTP_GET, [](AsyncWebServerRequest *request) {
         request->send(200, "text/plain", wifiDiag.statusText());
     });
 
