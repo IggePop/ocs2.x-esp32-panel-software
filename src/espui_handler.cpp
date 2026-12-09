@@ -1,4 +1,5 @@
 #include <includes.h>
+#include "webui_style.h"
 
 // Preferences espui_preferences;
 
@@ -661,25 +662,6 @@ void UIHANDLER::setup() {
         });
     ESPUI.setInputType(webPasswordInput, "password");
 
-    // Browser side helpers (ESPUI serves them as /js/custom.js):
-    // - Text fields send their value when they lose the focus. Clicking a button does not always move the focus
-    //   (ESPUI prevents it for touch), so "Save & Restart" was handled before the last entered value arrived.
-    //   Leave the active input field before every button press, so its value is sent first.
-    // - Check the password length directly in the browser and show a message; invalid values are not sent.
-    static String customJs;
-    customJs = "(function(){"
-               "function leaveInput(e){var b=e.target.closest?e.target.closest('button'):null;if(!b)return;"
-               "var a=document.activeElement;if(a&&a!==b&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur();}"
-               "document.addEventListener('mousedown',leaveInput,true);"
-               "document.addEventListener('touchstart',leaveInput,true);"
-               "function check(id,min,max,name){document.addEventListener('change',function(e){"
-               "if(e.target.id!=='text'+id)return;var l=e.target.value.length;"
-               "if(l>0&&(l<min||l>max)){e.stopPropagation();e.target.value='';"
-               "alert(name+' not changed: it needs '+min+' to '+max+' characters.');}},true);}"
-               "check(" + String(hotspotPasswordInput) + ",8,63,'Hotspot password');"
-               "check(" + String(webPasswordInput) + ",6,64,'Login password');"
-               "})();";
-    ESPUI.setCustomJS(customJs.c_str());
 
     String websocketLabelText =
         "Login also for the websocket"
@@ -692,7 +674,7 @@ void UIHANDLER::setup() {
         ESPUI.updateLabel(securityStatusLabel, securityStatusText());
     });
 
-    ESPUI.addControl(Button, "Remove hotspot password and login", "Remove passwords", Alizarin, editConfigurationTab,
+    uint16_t removePasswordsButton = ESPUI.addControl(Button, "Remove hotspot password and login", "Remove passwords", Alizarin, editConfigurationTab,
                      [](Control *sender, int type) {
                          if (type != B_UP) {
                              return;
@@ -708,7 +690,7 @@ void UIHANDLER::setup() {
 
     ESPUI.addControl(Button, "Save Configuration and Restart ESP32", "Save & Restart", Peterriver, editConfigurationTab,
                      &saveAndRestartCallback);
-    ESPUI.addControl(Button, "Reset Configuration to Defaults and Restart ESP32", "Reset & Restart", Alizarin, editConfigurationTab,
+    uint16_t resetButton = ESPUI.addControl(Button, "Reset Configuration to Defaults and Restart ESP32", "Reset & Restart", Alizarin, editConfigurationTab,
                      &resetAndRestartCallback);
 
     // Calibration Tab
@@ -752,6 +734,36 @@ void UIHANDLER::setup() {
     ESPUI.jsonInitialDocumentSize = 8000;
     ESPUI.jsonUpdateDocumentSize  = 8000;
     ESPUI.jsonChunkNumberMax      = 5;
+    // Browser side helpers (ESPUI serves them as /js/custom.js):
+    // - Text fields send their value when they lose the focus. Clicking a button does not always move the focus
+    //   (ESPUI prevents it for touch), so "Save & Restart" was handled before the last entered value arrived.
+    //   Leave the active input field before every button press, so its value is sent first.
+    // - Ask before "Reset & Restart" and "Remove passwords". The button press and release messages to the panel are
+    //   only sent if the question is confirmed (works the same for mouse and touch).
+    // - Check the password length directly in the browser and show a message; invalid values are not sent.
+    static String customJs;
+    customJs = "(function(){"
+               "function leaveInput(e){var b=e.target.closest?e.target.closest('button'):null;if(!b)return;"
+               "var a=document.activeElement;if(a&&a!==b&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur();}"
+               "document.addEventListener('mousedown',leaveInput,true);"
+               "document.addEventListener('touchstart',leaveInput,true);"
+               "function check(id,min,max,name){document.addEventListener('change',function(e){"
+               "if(e.target.id!=='text'+id)return;var l=e.target.value.length;"
+               "if(l>0&&(l<min||l>max)){e.stopPropagation();e.target.value='';"
+               "alert(name+' not changed: it needs '+min+' to '+max+' characters.');}},true);}"
+               "check(" + String(hotspotPasswordInput) + ",8,63,'Hotspot password');"
+               "check(" + String(webPasswordInput) + ",6,64,'Login password');"
+               "var ask={};ask['" + String(resetButton) + "']='Reset ALL settings to the defaults and restart the panel?\\n"
+               "WiFi, input mapping and passwords will be lost.';"
+               "ask['" + String(removePasswordsButton) + "']='Remove the hotspot password and the login?';"
+               "var ok={},send=WebSocket.prototype.send;WebSocket.prototype.send=function(m){var p=String(m).split(':');"
+               "if((p[0]==='bdown'||p[0]==='bup')&&ask[p[1]]){if(p[0]==='bdown'){ok[p[1]]=window.confirm(ask[p[1]]);"
+               "if(!ok[p[1]])return;}else{if(!ok[p[1]])return;ok[p[1]]=false;}}return send.call(this,m);};"
+               "})();";
+    ESPUI.setCustomJS(customJs.c_str());
+
+    // Modern look, see webui_style.h
+    ESPUI.setCustomCSS(WEBUI_CUSTOM_CSS);
     ESPUI.begin("ESP32 Panel");
     WIFIDIAG::memMark("after ESPUI.begin (webserver)");
 
