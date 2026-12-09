@@ -130,12 +130,19 @@ class PROTOCOL {
     static uint16_t OCS2MessageSerialReceived;
 
     static uint16_t failedColdEndMessagesSuccessively;
+    // Errors returned by esp_now_send (message not even queued, e.g. no free TX buffer)
+    static uint32_t espNowSendErrors;
+    static int      lastEspNowSendError;
     static uint16_t successfulColdEndMessages;
     static uint16_t failedColdEndMessages;
 
     static bool hasOCS2Functions, hasColdEndFunctions;
 
   private:
+    uint32_t lastOCS2OfflineProbe_MS    = 0;
+    uint32_t lastColdEndOfflineProbe_MS = 0;
+    static bool shouldSendEspNow(uint16_t failedSuccessively, uint32_t &lastProbe_MS);
+    static void espNowSend(const uint8_t *address, const uint8_t *data, size_t len);
     void sendMessageToController();
     void sendMessageToColdEnd();
 

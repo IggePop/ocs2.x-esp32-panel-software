@@ -32,6 +32,12 @@
 #define OCS2_WIFI_DELAY    50
 #define COLDEND_WIFI_DELAY 100
 
+// If the OCS2/ColdEnd32 does not answer ESP-NOW messages (e.g. switched off or on another WiFi channel), the panel only sends
+// a probe message in this interval instead of the normal rate. Every unanswered message is repeated several times by the
+// radio at the lowest data rate - at full rate this blocks the radio and the webinterface/WiFi stop working.
+#define ESPNOW_OFFLINE_FAILED_THRESHOLD 20
+#define ESPNOW_OFFLINE_PROBE_INTERVAL_MS 1000
+
 // Time in ms we wait between sending measured inputs over Serial
 // Typical values for different purposes:
 // - Control inputs like joystick or potentiometer: 50ms

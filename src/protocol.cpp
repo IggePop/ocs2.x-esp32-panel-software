@@ -17,6 +17,8 @@ uint16_t PROTOCOL::failedOCS2Messages             = 0;
 uint16_t PROTOCOL::OCS2MessageSerialReceived = 0;
 
 uint16_t PROTOCOL::failedColdEndMessagesSuccessively = 0;
+uint32_t PROTOCOL::espNowSendErrors                  = 0;
+int      PROTOCOL::lastEspNowSendError               = ESP_OK;
 uint16_t PROTOCOL::successfulColdEndMessages         = 0;
 uint16_t PROTOCOL::failedColdEndMessages             = 0;
 
@@ -147,8 +149,8 @@ void PROTOCOL::loopTask(void *pvParameters) {
             DPRINTLN("----------------------------------------");
             DPRINTLN("Status report:");
             if (dataToClient.peerIgnored) {
+                // No return here: returning from a FreeRTOS task function crashes the ESP32
                 DPRINTLN("Controllerconnection:\tNOK Stopped sending updates to the control since the peer is ignored.");
-                return;
             } else if (PROTOCOL::failedOCS2MessagesSuccessively > 5) {
                 DPRINT("Controller connection:\tNOK, failed messages: " + String(PROTOCOL::failedOCS2Messages) +
                        ", successful messages: " + String(PROTOCOL::successfulOCS2Messages));
@@ -171,6 +173,11 @@ void PROTOCOL::loopTask(void *pvParameters) {
                 DPRINTLN(", in " + String(STATUS_MESSAGE_INTERVAL_MS / 1000) + " seconds");
             }
             PROTOCOL::failedColdEndMessages     = 0;
+            if (PROTOCOL::espNowSendErrors > 0) {
+                DPRINTLN("ESP-NOW send errors:\t" + String(PROTOCOL::espNowSendErrors) + ", last error: " +
+                         String(esp_err_to_name(PROTOCOL::lastEspNowSendError)));
+                PROTOCOL::espNowSendErrors = 0;
+            }
             PROTOCOL::successfulColdEndMessages = 0;
 
             // Serial Messages
@@ -232,11 +239,34 @@ void PROTOCOL::initializeCommand() {
     }
 }
 
+// Returns false if the receiver did not answer the last messages and the next probe is not due yet
+bool PROTOCOL::shouldSendEspNow(uint16_t failedSuccessively, uint32_t &lastProbe_MS) {
+    if (failedSuccessively < ESPNOW_OFFLINE_FAILED_THRESHOLD) {
+        return true;
+    }
+    if (millis() - lastProbe_MS < ESPNOW_OFFLINE_PROBE_INTERVAL_MS) {
+        return false;
+    }
+    lastProbe_MS = millis();
+    return true;
+}
+
+void PROTOCOL::espNowSend(const uint8_t *address, const uint8_t *data, size_t len) {
+    esp_err_t result = esp_now_send(address, data, len);
+    if (result != ESP_OK) {
+        espNowSendErrors++;
+        lastEspNowSendError = result;
+    }
+}
+
 void PROTOCOL::sendMessageToController() {
     if (dataToClient.peerIgnored) {
         return;
     }
-    esp_now_send(controllerMacAddress, (uint8_t *) &dataToControl, sizeof(dataToControl));
+    if (!shouldSendEspNow(failedOCS2MessagesSuccessively, lastOCS2OfflineProbe_MS)) {
+        return;
+    }
+    espNowSend(controllerMacAddress, (uint8_t *) &dataToControl, sizeof(dataToControl));
 }
 
 void PROTOCOL::sendMessageToColdEnd() {
@@ -245,7 +275,10 @@ void PROTOCOL::sendMessageToColdEnd() {
         dataToColdEnd.command.setInMist == 0 && dataToColdEnd.command.setInFast == 0) {
         return;
     }
-    esp_now_send(coldEndMacAddress, (uint8_t *) &dataToColdEnd, sizeof(dataToColdEnd));
+    if (!shouldSendEspNow(failedColdEndMessagesSuccessively, lastColdEndOfflineProbe_MS)) {
+        return;
+    }
+    espNowSend(coldEndMacAddress, (uint8_t *) &dataToColdEnd, sizeof(dataToColdEnd));
 }
 
 char *PROTOCOL::getMacStrFromAddress(uint8_t *address) {
@@ -275,7 +308,9 @@ void PROTOCOL::onDataSent(const uint8_t *mac_addr, esp_now_send_status_t status)
             PROTOCOL::failedColdEndMessagesSuccessively = 0;
             PROTOCOL::successfulColdEndMessages++;
         } else {
-            PROTOCOL::failedColdEndMessagesSuccessively++;
+            if (PROTOCOL::failedColdEndMessagesSuccessively < UINT16_MAX) {
+                PROTOCOL::failedColdEndMessagesSuccessively++;
+            }
             PROTOCOL::failedColdEndMessages++;
         }
     } else if (receiverAddress == PROTOCOL::getIntegerFromAddress(controllerMacAddress)) {
@@ -285,7 +320,9 @@ void PROTOCOL::onDataSent(const uint8_t *mac_addr, esp_now_send_status_t status)
             PROTOCOL::successfulOCS2Messages++;
         } else {
             ioControl.stopBlinkRJ45LED();
-            PROTOCOL::failedOCS2MessagesSuccessively++;
+            if (PROTOCOL::failedOCS2MessagesSuccessively < UINT16_MAX) {
+                PROTOCOL::failedOCS2MessagesSuccessively++;
+            }
             PROTOCOL::failedOCS2Messages++;
         }
     }
