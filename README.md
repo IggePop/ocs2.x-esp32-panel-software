@@ -42,11 +42,29 @@ Instead of opening its own hotspot, the panel can connect to your WiFi network. 
 <img src="docs/assets/webinterface_edit_configuration.png" width="800" />
 <img src="docs/assets/webinterface_calibration.png" width="300" />
 
+### Firmware files
+
+Every build (`pio run`) writes these files to `docs/firmware`:
+
+| File | Flash address | Configuration |
+|---|---|---|
+| `esp32_panel_latest.bin` | `0x0` | **erased** - complete image for the first installation and the web flash tool |
+| `esp32_panel_update_app_0x10000.bin` | `0x10000` | kept - use it for updates via USB or OTA |
+| `esp32_panel_update_otadata_0xe000.bin` | `0xe000` | kept - flash it together with the app file via USB, so the panel boots the new app (necessary after an OTA update) |
+
+Update via USB with esptool and keep the configuration:
+```
+esptool.py --chip esp32 write_flash 0xe000 esp32_panel_update_otadata_0xe000.bin 0x10000 esp32_panel_update_app_0x10000.bin
+```
+With [esptool-js](https://espressif.github.io/esptool-js/) in the browser add both files with their addresses. Do not use "Erase Flash".
+
+The web flash tool (`docs/index.html`) flashes bootloader, partition table, otadata and app separately (`esp32_panel_bootloader_0x1000.bin`, `esp32_panel_partitions_0x8000.bin` + the two update files). It asks whether the device should be erased - choose not to erase to keep the configuration.
+
 ### Firmware update over WiFi (OTA)
 
 While the webinterface is running, the firmware can be updated over WiFi - no USB cable needed. The configuration is kept.
 
-- **Webinterface:** Open `http://192.168.4.1/update` - or `http://<ip>/update` / `http://esp32-panel.local/update` if the panel is connected to your WiFi network - (or use the link in the `Edit Configuration` tab) and upload the `firmware.bin`. After building with PlatformIO it is located at `.pio/build/ESP32-Panel/firmware.bin`. Note: the merged `docs/firmware/esp32_panel_latest.bin` for the web flash tool can not be used for OTA updates.
+- **Webinterface:** Open `http://192.168.4.1/update` - or `http://<ip>/update` / `http://esp32-panel.local/update` if the panel is connected to your WiFi network - (or use the link in the `Edit Configuration` tab) and upload `docs/firmware/esp32_panel_update_app_0x10000.bin` (or `.pio/build/ESP32-Panel/firmware.bin`, same file). Note: the merged `docs/firmware/esp32_panel_latest.bin` for the web flash tool can not be used for OTA updates.
 - **PlatformIO:** Connect to the hotspot of the panel and run `pio run -e ESP32-Panel-OTA -t upload`. If the panel is connected to your WiFi network, change `upload_port` in the `ESP32-Panel-OTA` section of `platformio.ini`.
 - **Password:** OTA updates are not protected by default, like the rest of the webinterface. To require a password, uncomment `#define OTA_PASSWORD` in `src/configuration.h` (webinterface user: `admin`) and set the same password as `upload_flags = --auth=...` in `platformio.ini`.
 - To disable OTA updates completely, comment out `#define USE_OTA_UPDATE` in `src/configuration.h`.
@@ -154,6 +172,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - Updated the web libraries (ESPUI 2.3.0, ESP32Async ESPAsyncWebServer 3.12.1 / AsyncTCP, ArduinoJson 7). Fixes the webinterface loading only partially and the network hanging after some time
 - Reduced RAM usage by ~50 kB (one task for all inputs instead of one task per input, input function names stored only once, shorter select option values) - the webinterface needs this memory when the browser opens several connections at once
 - Added optional password for the hotspot and optional login for the webinterface, configured in the webinterface (recovery: hold the menu button while powering on)
+- Firmware files for updates that keep the configuration; the web flash tool asks whether the device should be erased
 
 ## 2.0.3
 - Added Firmware flash tool 

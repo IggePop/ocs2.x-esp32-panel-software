@@ -31,7 +31,8 @@ a{color:#3498db}
 </style></head><body><div class="card">
 <h1>Firmware Update</h1>
 <p>Installed version: <b>%VERSION%</b></p>
-<p><small>Select the <b>firmware.bin</b> (PlatformIO: <code>.pio/build/ESP32-Panel/firmware.bin</code>).<br/>
+<p><small>Select <b>esp32_panel_update_app_0x10000.bin</b> (in <code>docs/firmware</code> after building)
+or the <b>firmware.bin</b> (<code>.pio/build/ESP32-Panel/firmware.bin</code>).<br/>
 The merged file <code>esp32_panel_latest.bin</code> for the web flash tool can not be used here.<br/>
 The configuration is kept during the update.</small></p>
 <input type="file" id="file" accept=".bin"><br/><br/>
