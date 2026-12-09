@@ -163,7 +163,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 
 # Changelog
 
-## unreleased
+## 2.1.0
 - Added possibility to connect to an existing WiFi network (station mode) instead of opening a hotspot, with hotspot fallback and mDNS
 - Added firmware updates over WiFi (OTA) via webinterface (`/update`) and PlatformIO (`ESP32-Panel-OTA` environment)
 - ESP-NOW: if the OCS2/ColdEnd32 does not answer, only a probe message per second is sent instead of the full rate
@@ -173,6 +173,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - Reduced RAM usage by ~50 kB (one task for all inputs instead of one task per input, input function names stored only once, shorter select option values) - the webinterface needs this memory when the browser opens several connections at once
 - Added optional password for the hotspot and optional login for the webinterface, configured in the webinterface (recovery: hold the menu button while powering on)
 - Firmware files for updates that keep the configuration; the web flash tool asks whether the device should be erased
+- Modern look for the webinterface (light/dark mode following the device setting, settings shown as a list) and a confirmation before "Reset & Restart" and "Remove passwords"
 
 ## 2.0.3
 - Added Firmware flash tool 
