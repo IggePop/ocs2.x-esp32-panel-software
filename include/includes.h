@@ -31,6 +31,7 @@
 // WiFi libraries
 #include <WiFi.h>
 #include <esp_now.h>
+#include <esp_netif.h>
 #include <esp_wifi.h>
 // Debouncing library
 #include <Bounce2.h>

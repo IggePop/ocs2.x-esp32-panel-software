@@ -64,6 +64,11 @@ void communicationModeCallback(Control *sender, int type) {
 void wifiModeCallback(Control *sender, int type) { mainConfig.wifiDefaultOn = sender->value == "1" ? true : false; }
 
 void saveAndRestartCallback(Control *sender, int type) {
+    // Only react on releasing the button: the browser sends the value of a text field when it loses the focus, which
+    // happens after the button was pressed (B_DOWN). Otherwise the last edited field would not be saved.
+    if (type != B_UP) {
+        return;
+    }
     configManager.saveMainConfig();
     WiFi.disconnect();
     WiFi.mode(WIFI_OFF);
@@ -71,6 +76,9 @@ void saveAndRestartCallback(Control *sender, int type) {
 }
 
 void resetAndRestartCallback(Control *sender, int type) {
+    if (type != B_UP) {
+        return;
+    }
     configManager.resetMainConfig();
     WiFi.disconnect();
     WiFi.mode(WIFI_OFF);
@@ -97,6 +105,30 @@ IPAddress  apIP(192, 168, 4, 1);
 DNSServer  dnsServer;
 
 const char *getWiFiHostname() { return mainConfig.wifiHostname[0] ? mainConfig.wifiHostname : hostname; }
+
+// Applies the hostname to the station interface. WiFi.setHostname() alone is not enough: it is only applied when the
+// WiFi interface starts, but the interface was already started by ESP-NOW (protocol.setup) before.
+void applyStationHostname() {
+    WiFi.setHostname(getWiFiHostname());
+    esp_netif_t *staNetif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (staNetif == NULL || esp_netif_set_hostname(staNetif, getWiFiHostname()) != ESP_OK) {
+        DPRINTLN("Could not set the hostname " + String(getWiFiHostname()));
+    }
+}
+
+// Hostnames may only contain letters, digits and '-' (RFC 1123), other characters are replaced by '-'
+void copyHostnameToConfig(const String &value) {
+    String hostnameValue = value;
+    hostnameValue.trim();
+    for (unsigned int i = 0; i < hostnameValue.length(); i++) {
+        char c = hostnameValue[i];
+        if (!isalnum(c) && c != '-') {
+            hostnameValue.setCharAt(i, '-');
+        }
+    }
+    strncpy(mainConfig.wifiHostname, hostnameValue.c_str(), sizeof(mainConfig.wifiHostname) - 1);
+    mainConfig.wifiHostname[sizeof(mainConfig.wifiHostname) - 1] = '\0';
+}
 
 // Copies a text input value into a fixed size config string
 void copyToConfigString(char *target, size_t size, const String &value) {
@@ -141,7 +173,8 @@ void UIHANDLER::startWiFi() {
     // of the WiFi network then - so the OCS2 and ColdEnd32 have to be on the same channel (e.g. same network).
     stationMode = true;
     WiFi.mode(WIFI_STA);
-    WiFi.setHostname(getWiFiHostname());
+    // Has to be set before WiFi.begin(), the hostname is sent to the router with the DHCP request
+    applyStationHostname();
     WiFi.setAutoReconnect(true);
     // Disable modem sleep, otherwise ESP-NOW messages get delayed/lost while connected to an access point
     WiFi.setSleep(false);
@@ -178,16 +211,41 @@ void UIHANDLER::handleWiFi() {
             dnsServer.stop();
             WiFi.softAPdisconnect(true);
             WiFi.mode(WIFI_STA);
-            hotspotActive = false;
+            WiFi.setAutoReconnect(true);
+            hotspotActive        = false;
+            stationRetryStart_MS = 0;
         }
         return;
     }
 
     // Fallback: start the own hotspot if the WiFi network can not be reached, so the webinterface stays reachable
-    if (!hotspotActive && millis() - wifiConnectStart_MS > WIFI_STATION_CONNECT_TIMEOUT_MS) {
-        DPRINTLN("Could not connect to WiFi network " + String(mainConfig.wifiSsid) + ". Starting hotspot as fallback.");
-        DPRINTLN("The panel keeps trying to connect to the WiFi network in the background.");
-        startHotspot();
+    if (!hotspotActive) {
+        if (millis() - wifiConnectStart_MS > WIFI_STATION_CONNECT_TIMEOUT_MS) {
+            DPRINTLN("Could not connect to WiFi network " + String(mainConfig.wifiSsid) + ". Starting hotspot as fallback.");
+            // Stop the permanent reconnect attempts. Every attempt scans all channels and the hotspot uses the same radio,
+            // so clients of the hotspot lose the connection (e.g. with a wrong password the attempts never stop).
+            WiFi.setAutoReconnect(false);
+            WiFi.disconnect();
+            startHotspot();
+            lastStationRetry_MS = millis();
+            DPRINTLN("The panel retries to connect every " + String(WIFI_STATION_RETRY_INTERVAL_MS / 1000) +
+                     " seconds while nobody is connected to the hotspot.");
+        }
+        return;
+    }
+
+    // Fallback hotspot is active: retry the WiFi network from time to time, but never while somebody uses the hotspot
+    bool hotspotInUse = WiFi.softAPgetStationNum() > 0;
+    if (stationRetryStart_MS != 0) {
+        if (hotspotInUse || millis() - stationRetryStart_MS > WIFI_STATION_RETRY_TIMEOUT_MS) {
+            WiFi.disconnect();
+            stationRetryStart_MS = 0;
+            lastStationRetry_MS  = millis();
+        }
+    } else if (!hotspotInUse && millis() - lastStationRetry_MS > WIFI_STATION_RETRY_INTERVAL_MS) {
+        DPRINTLN("Retrying to connect to WiFi network " + String(mainConfig.wifiSsid) + " ...");
+        WiFi.begin(mainConfig.wifiSsid, mainConfig.wifiPassword);
+        stationRetryStart_MS = millis();
     }
 }
 
@@ -502,9 +560,7 @@ void UIHANDLER::setup() {
         });
     ESPUI.setInputType(wifiPasswordInput, "password");
     ESPUI.addControl(Text, "Hostname (empty = ESP32-Panel)", String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
-                     [](Control *sender, int type) {
-                         copyToConfigString(mainConfig.wifiHostname, sizeof(mainConfig.wifiHostname), sender->value);
-                     });
+                     [](Control *sender, int type) { copyHostnameToConfig(sender->value); });
 
     // Actions
     ESPUI.addControl(Separator, "Actions ", "", None, editConfigurationTab);

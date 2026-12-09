@@ -18,6 +18,8 @@ class UIHANDLER {
     bool         stationMode           = false;
     bool         mdnsStarted           = false;
     uint32_t     wifiConnectStart_MS   = 0;
+    uint32_t     stationRetryStart_MS  = 0;   // != 0 while a reconnect attempt runs during fallback hotspot
+    uint32_t     lastStationRetry_MS   = 0;
     uint32_t     lastUiUpdate_MS = 0;
     static void  loopTask(void *pvParameters);
     TaskHandle_t loopTaskHandle;

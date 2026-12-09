@@ -12,6 +12,11 @@
 // If no connection can be established in this time, the panel starts its own hotspot as fallback,
 // so the webinterface stays reachable, e.g. to fix wrong credentials.
 #define WIFI_STATION_CONNECT_TIMEOUT_MS 20000
+// While the fallback hotspot is active, the panel retries to connect to the WiFi network in this interval - but only
+// while nobody is connected to the hotspot, because every attempt disturbs the hotspot (the radio has to change channels).
+#define WIFI_STATION_RETRY_INTERVAL_MS 60000
+// Time in ms a single reconnect attempt may take while the fallback hotspot is active
+#define WIFI_STATION_RETRY_TIMEOUT_MS 15000
 
 // Time in ms we wait between sending measured inputs over WiFi
 // Typical values for different purposes:
