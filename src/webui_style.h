@@ -2,11 +2,10 @@
 
 // Modern look for the ESPUI webinterface (served as /css/custom.css, loaded after ESPUI's own style.css).
 // Only CSS - the HTML structure of ESPUI stays unchanged. Light and dark mode follow the device setting.
-// The ESPUI card colors (turquoise, carrot, ...) are shown as an accent stripe instead of a full background.
+// The ESPUI card colors (turquoise, carrot, ...) are not shown, all cards look the same (red only for dangerous buttons).
 static const char WEBUI_CUSTOM_CSS[] = R"css(
 :root{--bg:#dde3ea;--surface:#fff;--text:#0f172a;--muted:#475569;--border:#b8c2cf;--input:#fff;--accent:#1d4ed8;--accent-text:#fff;
---danger:#c81e1e;--ok:#15803d;--radius:6px;--radius-sm:4px;--shadow:0 1px 3px rgba(15,23,42,.18);
---c-turquoise:#14b8a6;--c-emerald:#22c55e;--c-peterriver:#3b82f6;--c-wetasphalt:#64748b;--c-sunflower:#eab308;--c-carrot:#f97316;--c-alizarin:#ef4444;--c-dark:#475569}
+--danger:#c81e1e;--ok:#15803d;--radius:6px;--radius-sm:4px;--shadow:0 1px 3px rgba(15,23,42,.18);}
 @media (prefers-color-scheme:dark){:root{--bg:#020617;--surface:#1e293b;--text:#f8fafc;--muted:#cbd5e1;--border:#64748b;--input:#0f172a;
 --accent:#3b82f6;--shadow:0 1px 3px rgba(0,0,0,.6)}}
 html{font-size:62.5%}
@@ -29,13 +28,9 @@ div.tabscontent>div{padding:0!important;display:grid;grid-template-columns:repea
 div.tabscontent>div:after{display:none}
 #row:empty{display:none}
 .card,.wide.card{float:none!important;width:auto!important;min-width:0!important;margin:0!important;padding:16px 18px!important;
-background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border)!important;border-top:4px solid var(--c-dark)!important;
+background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border)!important;
 border-radius:var(--radius);box-shadow:var(--shadow);min-height:0;text-align:left;box-sizing:border-box}
 .wide.card{grid-column:span 2}
-.card.turquoise{border-top-color:var(--c-turquoise)!important}.card.emerald{border-top-color:var(--c-emerald)!important}
-.card.peterriver{border-top-color:var(--c-peterriver)!important}.card.wetasphalt{border-top-color:var(--c-wetasphalt)!important}
-.card.sunflower{border-top-color:var(--c-sunflower)!important}.card.carrot{border-top-color:var(--c-carrot)!important}
-.card.alizarin{border-top-color:var(--c-alizarin)!important}
 .card h5{margin:0 0 10px;font-size:1.45rem;font-weight:650;line-height:1.35;color:var(--text)}
 .card>hr{display:none}
 .sectionbreak.columns{grid-column:1/-1;float:none;width:auto;margin:14px 0 0!important;color:var(--muted)}
@@ -61,6 +56,12 @@ font-size:1.45rem;font-weight:600;cursor:pointer;margin:4px 0 0!important;transi
 button:hover{filter:brightness(1.08)}
 button:enabled:active,button.pressed{transform:scale(.97)!important;filter:brightness(.92)}
 .card.alizarin button{background:var(--danger)!important}
+.card:has(button+button){display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card:has(button+button)>h5{flex-basis:100%;margin-bottom:2px}
+.card:has(button+button) button{margin:0!important}
+button[style*="#2FCC71"]{background:var(--ok)!important}
+button[style*="#E74C3C"]{background:var(--danger)!important}
+button:disabled[style*="background-color"]{opacity:1;cursor:default;filter:none}
 button:disabled,input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
 .switch{width:48px;height:28px;border-radius:999px;background:var(--border)!important;box-shadow:none;margin:4px 0!important;
 transition:background .2s;vertical-align:middle}
