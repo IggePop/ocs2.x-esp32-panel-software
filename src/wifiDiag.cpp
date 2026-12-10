@@ -1,4 +1,5 @@
 #include <includes.h>
+#include <esp_ota_ops.h>
 
 WIFIDIAG wifiDiag;
 
@@ -179,6 +180,9 @@ String WIFIDIAG::statusText() {
     t += "Firmware:      " + String(FIRMWARE_VERSION) + "\n";
     t += "Uptime:        " + uptimeString() + "\n";
     t += "Reset reason:  " + String(resetReasonName(esp_reset_reason())) + "\n";
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const esp_partition_t *boot    = esp_ota_get_boot_partition();
+    t += "App partition: running " + String(running ? running->label : "?") + ", next boot " + String(boot ? boot->label : "?") + "\n";
     t += "Free heap:     " + String(ESP.getFreeHeap()) + " (min " + String(ESP.getMinFreeHeap()) + ")\n";
     t += "WiFi mode:     " + String(WiFi.getMode()) + " (1=STA, 2=AP, 3=AP+STA)\n";
     t += "STA status:    " + String(wifiStatusName(WiFi.status())) + "\n";

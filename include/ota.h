@@ -8,8 +8,8 @@
 #endif
 
 // Over-the-air firmware updates
-// - Webinterface: http://<ip of the panel>/update -> upload the firmware.bin
-// - PlatformIO/ArduinoOTA: pio run -e ESP32-Panel-OTA -t upload
+// - Webinterface: http://<ip of the panel>/ota -> upload the firmware.bin
+// - PlatformIO: pio run -e ESP32-Panel-OTA -t upload (uploads to /ota with curl)
 class OTAHANDLER {
   public:
     // Has to be called after the WiFi and the webserver have been started

@@ -7,7 +7,7 @@ FIRMWARE_DIR = os.path.join(env['PROJECT_DIR'], "docs", "firmware")
 # Complete flash image for the web flash tool / first installation. Flashed at 0x0, it also erases the stored configuration!
 MERGED_BIN = os.path.join(FIRMWARE_DIR, "esp32_panel_latest.bin")
 # Update files which keep the stored configuration:
-# - app: flash at 0x10000 or upload via OTA (http://<panel>/update)
+# - app: flash at 0x10000 or upload via OTA (http://<panel>/ota)
 # - otadata: flash at 0xe000 together with the app, so the panel boots the app at 0x10000 again after an OTA update
 UPDATE_APP_BIN = os.path.join(FIRMWARE_DIR, "esp32_panel_update_app_0x10000.bin")
 UPDATE_OTADATA_BIN = os.path.join(FIRMWARE_DIR, "esp32_panel_update_otadata_0xe000.bin")

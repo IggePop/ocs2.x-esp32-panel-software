@@ -1,6 +1,5 @@
 #include <includes.h>
 
-#include <ArduinoOTA.h>
 #include <Update.h>
 #include <esp_ota_ops.h>
 
@@ -9,7 +8,6 @@ OTAHANDLER otaHandler;
 bool     OTAHANDLER::updateInProgress    = false;
 uint32_t OTAHANDLER::restartRequested_MS = 0;
 
-#define OTA_WEB_USERNAME "admin"
 
 // Error of the current web upload, which is sent back to the browser
 static String webUpdateError;
@@ -57,21 +55,10 @@ function upload(){
     else{msg.style.color='red';msg.textContent='Update failed: '+x.responseText;btn.disabled=false;}
   };
   x.onerror=function(){msg.style.color='red';msg.textContent='Connection error during upload.';btn.disabled=false;};
-  x.open('POST','/update');x.send(fd);
+  x.open('POST','/ota');x.send(fd);
 }
 </script></body></html>)rawliteral";
 // clang-format on
-
-// Returns true if the request is allowed. If OTA_PASSWORD is defined, basic authentication is required
-static bool otaAuthenticate(AsyncWebServerRequest *request) {
-#ifdef OTA_PASSWORD
-    if (!request->authenticate(OTA_WEB_USERNAME, OTA_PASSWORD)) {
-        request->requestAuthentication();
-        return false;
-    }
-#endif
-    return true;
-}
 
 void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
     if (started) {
@@ -80,10 +67,8 @@ void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
     started = true;
 
     // ---------- Webinterface upload ----------
-    server->on("/update", HTTP_GET, [](AsyncWebServerRequest *request) {
-        if (!otaAuthenticate(request)) {
-            return;
-        }
+    // Protected by the login of the webinterface (middleware in espui_handler.cpp)
+    server->on("/ota", HTTP_GET, [](AsyncWebServerRequest *request) {
         // No template processor here, the page contains '%' characters (CSS)
         String page = FPSTR(OTA_UPDATE_PAGE);
         page.replace("%VERSION%", FIRMWARE_VERSION);
@@ -91,12 +76,9 @@ void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
     });
 
     server->on(
-        "/update", HTTP_POST,
-        // Called after the upload is finished
+        "/ota", HTTP_POST,
+        // Called after the upload is finished (the middleware already rejected requests without login)
         [](AsyncWebServerRequest *request) {
-            if (!otaAuthenticate(request)) {
-                return;
-            }
             if (webUpdateError.length() || Update.hasError() || !Update.isFinished()) {
                 String error = webUpdateError.length() ? webUpdateError
                                : Update.hasError()     ? String(Update.errorString())
@@ -113,11 +95,14 @@ void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
         },
         // Called for every received chunk of the file
         [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
-#ifdef OTA_PASSWORD
-            if (!request->authenticate(OTA_WEB_USERNAME, OTA_PASSWORD)) {
+            // The upload data is processed while it is received - BEFORE the login middleware runs (it runs when the
+            // request is complete). So check the login here, otherwise firmware could be written without login.
+            if (!isWebRequestAuthorized(request)) {
+                if (index == 0) {
+                    DPRINTLN("OTA: upload without valid login rejected");
+                }
                 return;
             }
-#endif
             if (index == 0) {
                 DPRINTLN("OTA: Web update started, file: " + filename);
                 webUpdateError = "";
@@ -152,33 +137,15 @@ void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
             }
         });
 
-    // ---------- ArduinoOTA (PlatformIO / Arduino IDE network upload) ----------
-    ArduinoOTA.setHostname(hostname);
-    // mDNS is started by the WiFi handling in station mode (incl. the arduino OTA service), not by ArduinoOTA
-    ArduinoOTA.setMdnsEnabled(false);
-#ifdef OTA_PASSWORD
-    ArduinoOTA.setPassword(OTA_PASSWORD);
-#endif
-    ArduinoOTA
-        .onStart([]() {
-            OTAHANDLER::updateInProgress = true;
-            DPRINTLN("OTA: ArduinoOTA update started");
-        })
-        .onEnd([]() { DPRINTLN("OTA: ArduinoOTA update finished. Restarting..."); })
-        .onError([](ota_error_t error) {
-            OTAHANDLER::updateInProgress = false;
-            DPRINTLN("OTA: ArduinoOTA error " + String(error));
-        });
-    ArduinoOTA.begin();
+    (void) hostname;
 
-    DPRINTLN("OTA: Firmware update available at http://<ip>/update or via PlatformIO (env ESP32-Panel-OTA)");
+    DPRINTLN("OTA: Firmware update available at http://<ip>/ota");
 }
 
 void OTAHANDLER::loop() {
     if (!started) {
         return;
     }
-    ArduinoOTA.handle();
 
     if (restartRequested_MS != 0 && millis() - restartRequested_MS > 1000) {
         ESP.restart();

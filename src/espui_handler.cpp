@@ -154,6 +154,10 @@ static char activeWebUsername[sizeof(CONFIGURATION::webUsername)];
 static char activeWebPassword[sizeof(CONFIGURATION::webPassword)];
 static bool activeWebLoginSkipWebsocket = false;
 
+bool isWebRequestAuthorized(AsyncWebServerRequest *request) {
+    return activeWebPassword[0] == '\0' || request->authenticate(activeWebUsername, activeWebPassword);
+}
+
 static const char *webLoginUsername() { return mainConfig.webUsername[0] ? mainConfig.webUsername : "admin"; }
 
 static uint16_t securityStatusLabel;
@@ -240,13 +244,6 @@ void UIHANDLER::handleWiFi() {
                      ".local in your browser");
             if (MDNS.begin(getWiFiHostname())) {
                 MDNS.addService("http", "tcp", 80);
-#ifdef USE_OTA_UPDATE
-    #ifdef OTA_PASSWORD
-                MDNS.enableArduino(3232, true);
-    #else
-                MDNS.enableArduino(3232, false);
-    #endif
-#endif
                 DPRINTLN("mDNS responder started");
             }
             mdnsStarted = true;
@@ -698,7 +695,7 @@ void UIHANDLER::setup() {
     // Firmware Update
     ESPUI.addControl(Separator, "Firmware Update ", "", None, editConfigurationTab);
     String otaText = "Installed version: " + String(FIRMWARE_VERSION) +
-                     "<br/><br/><a href='/update' style='color:#fff;font-weight:bold'>&rarr; Open firmware update page</a>"
+                     "<br/><br/><a href='/ota' style='font-weight:bold'>&rarr; Open firmware update page</a>"
                      "<br/><br/><small>Upload the firmware.bin to update the panel over WiFi. The configuration is kept.</small>";
     ESPUI.setElementStyle(ESPUI.addControl(Label, "Firmware Update", otaText, Carrot, editConfigurationTab), clearLabelStyle);
 #endif
@@ -778,7 +775,7 @@ void UIHANDLER::setup() {
         request->send(200, "text/plain", wifiDiag.statusText());
     });
 
-    // Login for everything the webserver serves (webinterface, websocket, /update) - except the diagnostics page /diag,
+    // Login for everything the webserver serves (webinterface, websocket, /ota) - except the diagnostics page /diag,
     // which shows no passwords and should stay reachable for troubleshooting.
     // A middleware runs before every request handler, so no change in ESPUI is needed (ESPUI itself can not
     // protect the websocket, WS_AUTHENTICATION is fixed to false there).
@@ -789,12 +786,11 @@ void UIHANDLER::setup() {
         activeWebLoginSkipWebsocket = mainConfig.webLoginSkipWebsocket;
     }
     ESPUI.WebServer()->addMiddleware([](AsyncWebServerRequest *request, ArMiddlewareNext next) {
-        if (activeWebPassword[0] == '\0' || request->url() == "/diag" ||
-            (activeWebLoginSkipWebsocket && request->url() == "/ws")) {
+        if (request->url() == "/diag" || (activeWebLoginSkipWebsocket && request->url() == "/ws")) {
             next();
             return;
         }
-        if (!request->authenticate(activeWebUsername, activeWebPassword)) {
+        if (!isWebRequestAuthorized(request)) {
             request->requestAuthentication(AsyncAuthType::AUTH_BASIC, "ESP32 Panel");
             return;
         }

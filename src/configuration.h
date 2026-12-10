@@ -18,11 +18,9 @@
 // Time in ms a single reconnect attempt may take while the fallback hotspot is active
 #define WIFI_STATION_RETRY_TIMEOUT_MS 15000
 
-// Over-the-air updates (webinterface http://<ip>/update and PlatformIO env ESP32-Panel-OTA).
-// Only available while the webinterface/WiFi is running.
+// Over-the-air updates: page http://<ip>/ota in the webinterface, PlatformIO env ESP32-Panel-OTA uploads to it.
+// Only available while the webinterface/WiFi is running. Protected by the login of the webinterface.
 #define USE_OTA_UPDATE   // Comment this line to disable OTA updates
-// Uncomment to protect OTA updates with a password (webinterface user: admin). Also set it as upload_flags in platformio.ini
-// #define OTA_PASSWORD "change-me"
 
 // Passwords for the hotspot and the login of the webinterface are configured in the webinterface ("Security").
 // Forgotten password: hold the menu button on the PCB while powering on the panel - then hotspot and webinterface
