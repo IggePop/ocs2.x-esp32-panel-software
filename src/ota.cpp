@@ -16,45 +16,48 @@ static String webUpdateError;
 static const char OTA_UPDATE_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESP32 Panel - Firmware Update</title>
+<!-- same stylesheets as the webinterface, so the page follows its design (light/dark mode, colors, buttons) -->
+<link rel="stylesheet" href="/css/normalize.css"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/custom.css">
 <style>
-body{font-family:sans-serif;background:#f4f4f4;margin:0;padding:16px;color:#222}
-.card{max-width:480px;margin:0 auto;background:#fff;border-radius:6px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
-h1{font-size:1.3em;margin-top:0}
-button{background:#3498db;color:#fff;border:0;border-radius:4px;padding:10px 18px;font-size:1em;cursor:pointer}
-button:disabled{background:#999}
-progress{width:100%;height:20px;margin-top:16px}
-small{color:#666}
-#msg{margin-top:12px;font-weight:bold}
-a{color:#3498db}
-</style></head><body><div class="card">
-<h1>Firmware Update</h1>
+.container{padding-top:20px!important}
+.card{max-width:560px;margin:0 auto!important}
+.card p{margin:0 0 12px}
+.card small{color:var(--muted);font-size:1.3rem;line-height:1.5}
+input[type=file]{height:auto;padding:8px}
+progress{width:100%;height:10px;margin:12px 0 0;accent-color:var(--accent)}
+#msg{margin-top:12px;font-weight:600}#msg.ok{color:var(--ok)}#msg.err{color:var(--danger)}
+.back{display:inline-block;margin-top:16px;color:var(--accent);text-decoration:none;font-weight:600}
+</style></head><body>
+<div><h4><div id="mainHeader">ESP32 Panel</div></h4></div><hr>
+<div class="container"><div class="card">
+<h5>Firmware Update</h5>
 <p>Installed version: <b>%VERSION%</b></p>
 <p><small>Select <b>esp32_panel_update_app_0x10000.bin</b> (in <code>docs/firmware</code> after building)
 or the <b>firmware.bin</b> (<code>.pio/build/ESP32-Panel/firmware.bin</code>).<br/>
 The merged file <code>esp32_panel_latest.bin</code> for the web flash tool can not be used here.<br/>
 The configuration is kept during the update.</small></p>
-<input type="file" id="file" accept=".bin"><br/><br/>
+<input type="file" id="file" accept=".bin">
 <button id="btn" onclick="upload()">Upload &amp; Install</button>
 <progress id="prog" value="0" max="100" hidden></progress>
 <div id="msg"></div>
-<p><a href="/">&larr; Back to the webinterface</a></p>
-</div>
+<a class="back" href="/">&larr; Back to the webinterface</a>
+</div></div>
 <script>
 function upload(){
   var f=document.getElementById('file').files[0];
   var msg=document.getElementById('msg');
-  if(!f){msg.textContent='Please select a file first.';return;}
+  if(!f){msg.className='err';msg.textContent='Please select a file first.';return;}
   var btn=document.getElementById('btn'),prog=document.getElementById('prog');
-  btn.disabled=true;prog.hidden=false;msg.textContent='Uploading...';
+  btn.disabled=true;prog.hidden=false;msg.className='';msg.textContent='Uploading...';
   var fd=new FormData();fd.append('firmware',f,f.name);
   var x=new XMLHttpRequest();
   x.upload.onprogress=function(e){if(e.lengthComputable){prog.value=Math.round(e.loaded*100/e.total);}};
   x.onload=function(){
-    if(x.status==200){msg.style.color='green';msg.textContent='Update successful. The panel restarts now...';
+    if(x.status==200){msg.className='ok';msg.textContent='Update successful. The panel restarts now...';
       setTimeout(function(){location.href='/';},15000);}
-    else{msg.style.color='red';msg.textContent='Update failed: '+x.responseText;btn.disabled=false;}
+    else{msg.className='err';msg.textContent='Update failed: '+(x.status==401?'login required':x.responseText);btn.disabled=false;}
   };
-  x.onerror=function(){msg.style.color='red';msg.textContent='Connection error during upload.';btn.disabled=false;};
+  x.onerror=function(){msg.className='err';msg.textContent='Connection error during upload.';btn.disabled=false;};
   x.open('POST','/ota');x.send(fd);
 }
 </script></body></html>)rawliteral";
