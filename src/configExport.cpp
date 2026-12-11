@@ -40,7 +40,7 @@ input[type=file]{height:auto;padding:8px}
 .back{display:inline-block;margin:0 auto;color:var(--accent);text-decoration:none;font-weight:600}
 .wrap{max-width:560px;margin:0 auto}
 </style></head><body>
-<div><h4><div id="mainHeader">ESP32 Panel</div></h4></div><hr>
+<div><h4><div id="mainHeader">%HEADER%</div></h4></div><hr>
 <div class="container">
 <div class="card"><h5>Export settings</h5>
 <p><small>Downloads all settings and the calibration as JSON file. The keys are the names shown below each setting.
@@ -332,7 +332,11 @@ void CONFIGEXPORT::setup(AsyncWebServer *server) {
             importBuffer.concat((const char *) data, len);
         });
 
-    server->on("/config", HTTP_GET, [](AsyncWebServerRequest *request) { request->send(200, "text/html", FPSTR(CONFIG_PAGE)); });
+    server->on("/config", HTTP_GET, [](AsyncWebServerRequest *request) {
+        String page = FPSTR(CONFIG_PAGE);
+        page.replace("%HEADER%", webHeaderTitle());
+        request->send(200, "text/html", page);
+    });
 }
 
 void CONFIGEXPORT::loop() {

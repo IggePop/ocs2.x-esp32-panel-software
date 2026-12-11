@@ -14,6 +14,26 @@ font-size:1.5rem;line-height:1.45;-webkit-font-smoothing:antialiased}
 body>div:first-of-type{position:sticky;top:0;z-index:10;background:var(--surface);box-shadow:var(--shadow)}
 body>div:first-of-type h4{margin:0 auto;max-width:1280px;height:52px;box-sizing:border-box;padding:12px 20px;line-height:28px;font-size:2rem;font-weight:650;letter-spacing:0;
 display:flex;align-items:center;gap:12px}
+#mainHeader{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mainHeader span{color:var(--muted);font-weight:500}
+/* Menu (burger) top right, like the mainboard webinterface */
+body>div:first-of-type h4{position:relative}
+#menuBtn{width:40px;height:36px;padding:0!important;margin:0!important;flex:none;background:transparent!important;border-radius:var(--radius-sm);
+display:flex;align-items:center;justify-content:center;transform:none!important}
+#menuBtn:hover,#menuBtn[aria-expanded=true]{background:var(--bg)!important;filter:none}
+#menuBtn span,#menuBtn span:before,#menuBtn span:after{display:block;width:20px;height:2px;border-radius:1px;background:var(--text);position:relative}
+#menuBtn span:before,#menuBtn span:after{content:"";position:absolute;left:0}
+#menuBtn span:before{top:-6px}#menuBtn span:after{top:6px}
+#menu{position:absolute;right:20px;top:48px;z-index:20;min-width:220px;padding:6px;display:flex;flex-direction:column;gap:2px;
+background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 6px 20px rgba(15,23,42,.25);
+font-size:1.5rem;font-weight:400;line-height:1.4}
+#menu[hidden]{display:none}
+#menu button,#menu a{display:block;width:100%;text-align:left;background:transparent!important;color:var(--text)!important;font-weight:500;
+padding:9px 12px;margin:0!important;border-radius:var(--radius-sm);text-decoration:none;font-size:1.5rem;transform:none!important}
+#menu button:hover,#menu a:hover{background:var(--bg)!important;filter:none}
+#menu button.danger{color:var(--danger)!important}
+#menu hr{border:0;border-top:1px solid var(--border);margin:4px 2px;height:0}
+#menu small{padding:4px 12px;color:var(--muted);font-size:1.25rem}
 body>hr{display:none}
 #conStatus{position:static;top:0;margin:0;font-size:1.2rem;font-weight:600;padding:3px 10px;border-radius:var(--radius-sm)}
 .container{width:auto!important;max-width:1280px;margin:0 auto!important;padding:0 20px 40px;box-sizing:border-box}
@@ -73,16 +93,25 @@ box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
 .switch .in:before,.switch .in:after{display:none!important}
 .switch input[type=checkbox]{opacity:0;width:22px;height:22px;margin:0;cursor:pointer}
 .rkmd-slider input[type=range]+.slider .slider-fill,.rkmd-slider input[type=range]+.slider .slider-handle{background:var(--accent)!important}
+/* Other tabs: the card title is the header of the card, same look as the section headers of the settings tab */
+.tabscontent>div:not(:has(select)) .card>h5{margin:-16px -18px 14px;padding:10px 16px;border-bottom:1px solid var(--border);
+font-size:1.3rem;font-weight:700;line-height:1.35;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tabscontent>div:not(:has(select)) .card>h5:empty{display:none}
+.tabscontent>div:not(:has(select)) .card:has(button+button)>h5{flex-basis:calc(100% + 36px);margin-bottom:6px}
 /* Settings tab (the only tab with selects): one row per setting, each section is one block */
 .tabscontent>div:has(select){grid-template-columns:1fr;gap:0}
 .tabscontent>div:has(select) .card{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;column-gap:20px;
 border:1px solid var(--border)!important;border-top:0!important;border-radius:0;box-shadow:none;padding:10px 16px!important}
-.tabscontent>div:has(select) .sectionbreak+.card{border-top:1px solid var(--border)!important;border-radius:var(--radius) var(--radius) 0 0}
 .tabscontent>div:has(select) .card:has(+.sectionbreak),.tabscontent>div:has(select) .card:last-child{border-radius:0 0 var(--radius) var(--radius)}
-.tabscontent>div:has(select) .sectionbreak+.card:has(+.sectionbreak){border-radius:var(--radius)}
-.tabscontent>div:has(select) .sectionbreak{margin:22px 0 8px!important}
+/* Section title = header of the block (like the mainboard webinterface) */
+.tabscontent>div:has(select) .sectionbreak{margin:22px 0 0!important;padding:10px 16px;background:var(--surface);
+border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;box-sizing:border-box}
 .tabscontent>div:has(select) .sectionbreak:first-child{margin-top:0!important}
 .tabscontent>div:has(select) .sectionbreak hr{display:none}
+/* Title directly followed by another title (group of sections): plain heading above the blocks */
+.tabscontent>div:has(select) .sectionbreak:has(+.sectionbreak){padding:0 0 8px;background:none;border:0;border-radius:0}
+.tabscontent>div:has(select) .sectionbreak:has(+.sectionbreak) h5{font-size:1.5rem;color:var(--text)}
+.tabscontent>div:has(select) .sectionbreak+.sectionbreak{margin-top:0!important}
 .tabscontent>div:has(select) .card h5{grid-column:1;margin:0;font-size:1.4rem;font-weight:500}
 .tabscontent>div:has(select) .card>*:not(h5){grid-column:2;margin-top:0;margin-bottom:0}
 .tabscontent>div:has(select) .card>.label{grid-column:1/-1;margin:6px 0 0}
@@ -93,6 +122,6 @@ border:1px solid var(--border)!important;border-top:0!important;border-radius:0;
 @media (max-width:700px){.tabscontent>div:has(select) .card{grid-template-columns:1fr}
 .tabscontent>div:has(select) .card>*:not(h5),.tabscontent>div:has(select) .card h5{grid-column:1}
 .tabscontent>div:has(select) .card h5{margin-bottom:6px}}
-@media (max-width:700px){.container{padding:0 10px 30px}.wide.card{grid-column:auto}
+@media (max-width:700px){.container{padding:0 10px 30px}#menu{right:10px;left:10px;min-width:0}.wide.card{grid-column:auto}
 div.tabscontent>div{grid-template-columns:1fr}}
 )css";

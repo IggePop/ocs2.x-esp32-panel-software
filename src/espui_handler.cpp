@@ -120,6 +120,11 @@ DNSServer  dnsServer;
 
 const char *getWiFiHostname() { return mainConfig.wifiHostname[0] ? mainConfig.wifiHostname : hostname; }
 
+// Title bar of all web pages, like the mainboard webinterface. Set once at start, so it shows the hostname in use
+// (a changed hostname is only used after Save & Restart). The hostname only contains [A-Za-z0-9-], no HTML escaping needed.
+static char headerTitle[80] = "ESP32 Panel";
+const char *webHeaderTitle() { return headerTitle; }
+
 // Applies the hostname to the station interface. WiFi.setHostname() alone is not enough: it is only applied when the
 // WiFi interface starts, but the interface was already started by ESP-NOW (protocol.setup) before.
 void applyStationHostname() {
@@ -450,9 +455,8 @@ void UIHANDLER::setup() {
 
     // Edit configuration tab
     editConfigurationTab = ESPUI.addControl(Tab, "", "Edit Configuration");
-    ESPUI.addControl(Separator, "Mapping Inputs to Functions", "", None, editConfigurationTab);
     // Analog Inputs
-    ESPUI.addControl(Separator, "Analog Inputs - these can be used for analog functions", "", None, editConfigurationTab);
+    ESPUI.addControl(Separator, "Mapping Analog Inputs - these can be used for analog functions", "", None, editConfigurationTab);
     uiHandles[Inputs::in_joystickX] =
         ESPUI.addControl(Select, SETTING_LABEL("Joystick X", KEY_INPUT_PREFIX "joystick_x"), String((int) mainConfig.inputs[Inputs::in_joystickX]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickX);
@@ -491,7 +495,7 @@ void UIHANDLER::setup() {
     }
 
     // Digital Inputs
-    ESPUI.addControl(Separator, "Digital Inputs - these can be used for digital functions ", "", None, editConfigurationTab);
+    ESPUI.addControl(Separator, "Mapping Digital Inputs - these can be used for digital functions ", "", None, editConfigurationTab);
 
     uiHandles[Inputs::in_okButton] =
         ESPUI.addControl(Select, SETTING_LABEL("OK Button", KEY_INPUT_PREFIX "ok_button"), String((int) mainConfig.inputs[Inputs::in_okButton]), Wetasphalt,
@@ -685,30 +689,14 @@ void UIHANDLER::setup() {
                          ESPUI.updateLabel(securityStatusLabel, securityStatusText());
                      });
 
-    // Actions
-    ESPUI.addControl(Separator, "Actions ", "", None, editConfigurationTab);
-
-    ESPUI.addControl(Button, "Save Configuration and Restart ESP32", "Save & Restart", Peterriver, editConfigurationTab,
-                     &saveAndRestartCallback);
-    uint16_t resetButton = ESPUI.addControl(Button, "Reset Configuration to Defaults and Restart ESP32", "Reset & Restart", Alizarin, editConfigurationTab,
-                     &resetAndRestartCallback);
-
-    // Settings backup
-    ESPUI.addControl(Separator, "Settings Backup ", "", None, editConfigurationTab);
-    String backupText = "Export all settings and the calibration as JSON file, or import such a file."
-                        "<br/><br/><a href='/config' style='font-weight:bold'>&rarr; Open settings backup page</a>"
-                        "<br/><br/><small>The names shown below each setting are the keys in the file. Passwords are not "
-                        "exported.</small>";
-    ESPUI.setElementStyle(ESPUI.addControl(Label, "Settings Backup", backupText, Carrot, editConfigurationTab), clearLabelStyle);
-
-#ifdef USE_OTA_UPDATE
-    // Firmware Update
-    ESPUI.addControl(Separator, "Firmware Update ", "", None, editConfigurationTab);
-    String otaText = "Installed version: " + String(FIRMWARE_VERSION) +
-                     "<br/><br/><a href='/ota' style='font-weight:bold'>&rarr; Open firmware update page</a>"
-                     "<br/><br/><small>Upload the firmware.bin to update the panel over WiFi. The configuration is kept.</small>";
-    ESPUI.setElementStyle(ESPUI.addControl(Label, "Firmware Update", otaText, Carrot, editConfigurationTab), clearLabelStyle);
-#endif
+    // Actions: they are in the menu top right (custom JS below), like in the mainboard webinterface. The buttons are
+    // not shown in the page (visible = false), the menu sends their press/release messages over the websocket.
+    uint16_t saveButton  = ESPUI.addControl(Button, "Save Configuration and Restart ESP32", "Save & Restart", Peterriver,
+                                            editConfigurationTab, &saveAndRestartCallback);
+    uint16_t resetButton = ESPUI.addControl(Button, "Reset Configuration to Defaults and Restart ESP32", "Reset & Restart", Alizarin,
+                                            editConfigurationTab, &resetAndRestartCallback);
+    ESPUI.getControl(saveButton)->visible  = false;
+    ESPUI.getControl(resetButton)->visible = false;
 
     // Calibration Tab
     calibrationTab = ESPUI.addControl(Tab, "", "Calibration");
@@ -761,18 +749,47 @@ void UIHANDLER::setup() {
                "alert(name+' not changed: it needs '+min+' to '+max+' characters.');}},true);}"
                "check(" + String(hotspotPasswordInput) + ",8,63,'Hotspot password');"
                "check(" + String(webPasswordInput) + ",6,64,'Login password');"
-               "var ask={};ask['" + String(resetButton) + "']='Reset ALL settings to the defaults and restart the panel?\\n"
+               "var ask={};ask['" + String(saveButton) + "']='Save the configuration and restart the panel?';"
+               "ask['" + String(resetButton) + "']='Reset ALL settings to the defaults and restart the panel?\\n"
                "WiFi, input mapping and passwords will be lost.';"
                "ask['" + String(removePasswordsButton) + "']='Remove the hotspot password and the login?';"
                "var ok={},send=WebSocket.prototype.send;WebSocket.prototype.send=function(m){var p=String(m).split(':');"
                "if((p[0]==='bdown'||p[0]==='bup')&&ask[p[1]]){if(p[0]==='bdown'){ok[p[1]]=window.confirm(ask[p[1]]);"
                "if(!ok[p[1]])return;}else{if(!ok[p[1]])return;ok[p[1]]=false;}}return send.call(this,m);};"
+               // Menu (burger) top right: pages and actions, like the mainboard webinterface. custom.js is loaded in the
+               // <head>, so the menu is built when the page has been loaded.
+               "function buildMenu(){var h=document.querySelector('body>div:first-of-type h4');if(!h||document.getElementById('menuBtn'))return;"
+               "var mb=document.createElement('button');mb.id='menuBtn';mb.type='button';mb.title='Menu';"
+               "mb.setAttribute('aria-label','Menu');mb.setAttribute('aria-expanded','false');mb.innerHTML='<span></span>';"
+               "var m=document.createElement('div');m.id='menu';m.hidden=true;m.innerHTML="
+#ifdef USE_OTA_UPDATE
+               "\"<a href='/ota'>Firmware update</a>\"+"
+#endif
+               "\"<a href='/config'>Settings backup</a><a href='/diag'>Diagnostics</a><hr>"
+               "<button type='button' data-b='" + String(saveButton) + "'>Save &amp; Restart</button>"
+               "<button type='button' class='danger' data-b='" + String(resetButton) + "'>Reset to defaults</button><hr>"
+               "<small>Firmware " FIRMWARE_VERSION "</small>\";"
+               "h.appendChild(mb);h.appendChild(m);"
+               "var show=function(o){m.hidden=!o;mb.setAttribute('aria-expanded',o);};"
+               "mb.addEventListener('click',function(e){e.stopPropagation();show(m.hidden);});"
+               "document.addEventListener('click',function(e){if(!m.hidden&&!m.contains(e.target))show(false);});"
+               "document.addEventListener('keydown',function(e){if(e.key==='Escape')show(false);});"
+               "m.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;show(false);"
+               "var id=b.getAttribute('data-b');buttonclick(id,true);buttonclick(id,false);});}"
+               "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildMenu);else buildMenu();"
+               // ESPUI also uses the title bar (HTML) as browser tab title - convert it to plain text before it is set
+               // (correcting it afterwards makes the tab title flicker). DOMParser does not run anything.
+               "var td=Object.getOwnPropertyDescriptor(Document.prototype,'title');"
+               "if(td&&td.set)Object.defineProperty(document,'title',{configurable:true,"
+               "get:function(){return td.get.call(document);},"
+               "set:function(v){td.set.call(document,new DOMParser().parseFromString(String(v),'text/html').body.textContent);}});"
                "})();";
     ESPUI.setCustomJS(customJs.c_str());
 
     // Modern look, see webui_style.h
     ESPUI.setCustomCSS(WEBUI_CUSTOM_CSS);
-    ESPUI.begin("ESP32 Panel");
+    snprintf(headerTitle, sizeof(headerTitle), "ESP32 Panel <span>&middot; %s</span>", getWiFiHostname());
+    ESPUI.begin(headerTitle);
     WIFIDIAG::memMark("after ESPUI.begin (webserver)");
 
 #ifdef USE_OTA_UPDATE

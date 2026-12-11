@@ -6,6 +6,8 @@ class AsyncWebServerRequest;
 // true if no login is active or the request has valid login data. Used by the webserver middleware and by the
 // firmware upload (/ota), which must check the login itself: upload data is processed before middlewares run.
 bool isWebRequestAuthorized(AsyncWebServerRequest *request);
+// Title bar of the web pages: "ESP32 Panel · <hostname>" (HTML, hostname as it was at start)
+const char *webHeaderTitle();
 
 class UIHANDLER {
   public:

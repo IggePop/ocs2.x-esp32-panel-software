@@ -31,7 +31,7 @@ The webinterface is automatically started after the software is uploaded to the 
 
 ### Connect to your own WiFi network
 
-Instead of opening its own hotspot, the panel can connect to your WiFi network. Enter the SSID, password and optionally a hostname in the `WiFi Network` section of the `Edit Configuration` tab and click on `Save & Restart`. After the restart the webinterface is reachable via the IP address assigned by your router (shown on the serial monitor and in the status tab) or via `http://<hostname>.local` (default `http://esp32-panel.local`).
+Instead of opening its own hotspot, the panel can connect to your WiFi network. Enter the SSID, password and optionally a hostname in the `WiFi Network` section of the `Edit Configuration` tab and click on `Save & Restart` in the menu (top right). After the restart the webinterface is reachable via the IP address assigned by your router (shown on the serial monitor and in the status tab) or via `http://<hostname>.local` (default `http://esp32-panel.local`).
 
 - If the WiFi network can not be reached within 20 seconds, the panel starts its hotspot as fallback, so you can still fix the settings (e.g. a wrong password). Every minute it retries to connect - but only while nobody is connected to the hotspot - and stops the hotspot once connected.
 - Leave the SSID empty to use the hotspot again.
@@ -64,21 +64,21 @@ The web flash tool (`docs/index.html`) flashes bootloader, partition table, otad
 
 While the webinterface is running, the firmware can be updated over WiFi - no USB cable needed. The configuration is kept.
 
-- **Webinterface:** Open `http://192.168.4.1/ota` - or `http://<ip>/ota` / `http://esp32-panel.local/ota` if the panel is connected to your WiFi network - (or use the link in the `Edit Configuration` tab) and upload `docs/firmware/esp32_panel_update_app_0x10000.bin` (or `.pio/build/ESP32-Panel/firmware.bin`, same file). Note: the merged `docs/firmware/esp32_panel_latest.bin` for the web flash tool can not be used for OTA updates.
+- **Webinterface:** Open `http://192.168.4.1/ota` - or `http://<ip>/ota` / `http://esp32-panel.local/ota` if the panel is connected to your WiFi network - (or `Firmware update` in the menu top right) and upload `docs/firmware/esp32_panel_update_app_0x10000.bin` (or `.pio/build/ESP32-Panel/firmware.bin`, same file). Note: the merged `docs/firmware/esp32_panel_latest.bin` for the web flash tool can not be used for OTA updates.
 - **PlatformIO:** `pio run -e ESP32-Panel-OTA -t upload` uploads the firmware to `/ota` with `curl` (hotspot: `192.168.4.1`, otherwise change `upload_port` in `platformio.ini` to the IP or hostname of the panel). If a login is set, add it as `upload_flags = -uuser:password` (one word, no space after `-u`). Without PlatformIO: `curl -F "firmware=@esp32_panel_update_app_0x10000.bin" http://<panel>/ota`.
 - **Password:** the update page is protected by the login of the webinterface (see below).
 - To disable OTA updates completely, comment out `#define USE_OTA_UPDATE` in `src/configuration.h`.
 
 ### Password protection
 
-By default the hotspot is open and everybody connected to it can change the configuration. Passwords are set in the `Edit Configuration` tab, section `Security`, and become active after `Save & Restart`:
+By default the hotspot is open and everybody connected to it can change the configuration. Passwords are set in the `Edit Configuration` tab, section `Security`, and become active after `Save & Restart` (menu top right):
 
 - **Hotspot password** - WPA2 password for the panel's own hotspot (8 to 63 characters).
 - **Login user / Login password** - the browser asks for them. The password needs 6 to 64 characters. The login protects the webinterface and the firmware update page `/ota`. The diagnostics page `/diag` stays reachable without login (it shows no passwords, but e.g. the name of the WiFi network). Without a login password there is no login.
 - **Login also for the websocket** (on by default) - all actions of the webinterface run over a websocket connection. Some browsers do not send the login for it. If the page loads but does not react, switch this off - then only loading the pages is protected.
 - **Remove passwords** - removes the hotspot password and the login.
 
-Passwords are never sent to the browser. Leave a password field empty to keep the stored password. `Reset & Restart` removes them as well.
+Passwords are never sent to the browser. Leave a password field empty to keep the stored password. `Reset to defaults` in the menu removes them as well.
 
 **Forgotten password:** hold the menu button on the PCB while powering on the panel. Then hotspot and webinterface run without passwords until the next restart, and new passwords can be set.
 
@@ -86,7 +86,7 @@ Passwords are never sent to the browser. Leave a password field empty to keep th
 
 Below each setting in the `Edit Configuration` tab its name is shown in fixed width font, e.g. `wifi_hostname`. These names are the keys of the settings file:
 
-- **Export:** open `http://<panel>/config` (link in the `Edit Configuration` tab, section `Settings Backup`) and click `Download settings`. The file `esp32-panel-settings.json` contains all settings and the calibration. Passwords (WiFi, hotspot, login) are **not** exported.
+- **Export:** open `http://<panel>/config` (`Settings backup` in the menu top right) and click `Download settings`. The file `esp32-panel-settings.json` contains all settings and the calibration. Passwords (WiFi, hotspot, login) are **not** exported.
 - **Import:** select such a file on the same page and click `Import & Restart`. The file is checked completely first - if a value is invalid, nothing is changed and the error is shown. Settings missing in the file (e.g. the passwords) keep their current value, unknown keys are ignored. Passwords can be added to the file by hand (`wifi_password`, `hotspot_password` with 8-63 characters, `web_password` with 6-64 characters; an empty value removes the password).
 - The page is protected by the login of the webinterface. Without PlatformIO: `curl -o settings.json http://<panel>/config/export` and `curl -F "config=@settings.json" http://<panel>/config/import` (with login: add `-uuser:password`).
 
@@ -181,7 +181,8 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - Reduced RAM usage by ~50 kB (one task for all inputs instead of one task per input, input function names stored only once, shorter select option values) - the webinterface needs this memory when the browser opens several connections at once
 - Added optional password for the hotspot and optional login for the webinterface, configured in the webinterface (recovery: hold the menu button while powering on)
 - Firmware files for updates that keep the configuration; the web flash tool asks whether the device should be erased
-- Modern look for the webinterface (light/dark mode following the device setting, settings shown as a list) and a confirmation before "Reset & Restart" and "Remove passwords"
+- Modern look for the webinterface (light/dark mode following the device setting, settings shown as a list) and a confirmation before "Reset to defaults" and "Remove passwords"
+- Menu (burger) top right with firmware update, settings backup, diagnostics, "Save & Restart" and "Reset to defaults"; hostname in the title bar
 - Settings backup: export/import of all settings as JSON file (`/config`, passwords are not exported); the key of each setting is shown below it in the webinterface
 
 ## 2.0.3

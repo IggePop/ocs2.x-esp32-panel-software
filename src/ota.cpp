@@ -28,7 +28,7 @@ progress{width:100%;height:10px;margin:12px 0 0;accent-color:var(--accent)}
 #msg{margin-top:12px;font-weight:600}#msg.ok{color:var(--ok)}#msg.err{color:var(--danger)}
 .back{display:inline-block;margin-top:16px;color:var(--accent);text-decoration:none;font-weight:600}
 </style></head><body>
-<div><h4><div id="mainHeader">ESP32 Panel</div></h4></div><hr>
+<div><h4><div id="mainHeader">%HEADER%</div></h4></div><hr>
 <div class="container"><div class="card">
 <h5>Firmware Update</h5>
 <p>Installed version: <b>%VERSION%</b></p>
@@ -75,6 +75,7 @@ void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
         // No template processor here, the page contains '%' characters (CSS)
         String page = FPSTR(OTA_UPDATE_PAGE);
         page.replace("%VERSION%", FIRMWARE_VERSION);
+        page.replace("%HEADER%", webHeaderTitle());
         request->send(200, "text/html", page);
     });
 
