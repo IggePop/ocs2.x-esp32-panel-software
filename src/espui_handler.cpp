@@ -5,7 +5,7 @@
 
 // Preferences espui_preferences;
 
-const char *hostname = "ESP32-Panel";
+const char *hostname = "OCS2-Panel";
 
 // Ui handles
 uint16_t uiHandles[16], displayMode, communicationMode;
@@ -122,8 +122,10 @@ const char *getWiFiHostname() { return mainConfig.wifiHostname[0] ? mainConfig.w
 
 // Title bar of all web pages, like the mainboard webinterface. Set once at start, so it shows the hostname in use
 // (a changed hostname is only used after Save & Restart). The hostname only contains [A-Za-z0-9-], no HTML escaping needed.
-static char headerTitle[80] = "ESP32 Panel";
+static char headerTitle[80] = "OCS2 Panel";
+static char headerText[64]  = "OCS2 Panel";
 const char *webHeaderTitle() { return headerTitle; }
+const char *webHeaderText() { return headerText; }
 
 // Applies the hostname to the station interface. WiFi.setHostname() alone is not enough: it is only applied when the
 // WiFi interface starts, but the interface was already started by ESP-NOW (protocol.setup) before.
@@ -610,7 +612,7 @@ void UIHANDLER::setup() {
             }
         });
     ESPUI.setInputType(wifiPasswordInput, "password");
-    ESPUI.addControl(Text, SETTING_LABEL("Hostname (empty = ESP32-Panel)", KEY_WIFI_HOSTNAME), String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
+    ESPUI.addControl(Text, SETTING_LABEL("Hostname (empty = OCS2-Panel)", KEY_WIFI_HOSTNAME), String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) { copyHostnameToConfig(sender->value); });
 
     // Security: passwords are never sent to the browser. Empty fields keep the stored value.
@@ -788,7 +790,8 @@ void UIHANDLER::setup() {
 
     // Modern look, see webui_style.h
     ESPUI.setCustomCSS(WEBUI_CUSTOM_CSS);
-    snprintf(headerTitle, sizeof(headerTitle), "ESP32 Panel <span>&middot; %s</span>", getWiFiHostname());
+    snprintf(headerTitle, sizeof(headerTitle), "OCS2 Panel <span>&middot; %s</span>", getWiFiHostname());
+    snprintf(headerText, sizeof(headerText), "OCS2 Panel \u00b7 %s", getWiFiHostname());
     ESPUI.begin(headerTitle);
     WIFIDIAG::memMark("after ESPUI.begin (webserver)");
 
@@ -822,7 +825,7 @@ void UIHANDLER::setup() {
             return;
         }
         if (!isWebRequestAuthorized(request)) {
-            request->requestAuthentication(AsyncAuthType::AUTH_BASIC, "ESP32 Panel");
+            request->requestAuthentication(AsyncAuthType::AUTH_BASIC, "OCS2 Panel");
             return;
         }
         next();

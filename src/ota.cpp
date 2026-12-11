@@ -15,7 +15,7 @@ static String webUpdateError;
 // clang-format off
 static const char OTA_UPDATE_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESP32 Panel - Firmware Update</title>
+<title>%TITLE% - Firmware Update</title>
 <!-- same stylesheets as the webinterface, so the page follows its design (light/dark mode, colors, buttons) -->
 <link rel="stylesheet" href="/css/normalize.css"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/custom.css">
 <style>
@@ -76,6 +76,7 @@ void OTAHANDLER::setup(AsyncWebServer *server, const char *hostname) {
         String page = FPSTR(OTA_UPDATE_PAGE);
         page.replace("%VERSION%", FIRMWARE_VERSION);
         page.replace("%HEADER%", webHeaderTitle());
+        page.replace("%TITLE%", webHeaderText());
         request->send(200, "text/html", page);
     });
 

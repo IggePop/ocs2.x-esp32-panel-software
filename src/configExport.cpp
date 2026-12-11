@@ -26,7 +26,7 @@ static bool   importTooBig = false;
 // clang-format off
 static const char CONFIG_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESP32 Panel - Settings Backup</title>
+<title>%TITLE% - Settings Backup</title>
 <link rel="stylesheet" href="/css/normalize.css"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/custom.css">
 <style>
 .container{padding-top:20px!important}
@@ -77,7 +77,7 @@ String CONFIGEXPORT::exportJson() {
     JsonDocument doc;
     doc["_format"]   = 1;
     doc["_firmware"] = FIRMWARE_VERSION;
-    doc["_note"]     = "ESP32 Panel settings. Passwords are not exported.";
+    doc["_note"]     = "OCS2 Panel settings. Passwords are not exported.";
 
     for (int i = 0; i < 16; i++) {
         doc[String(KEY_INPUT_PREFIX) + inputKeyNames[i]] = allInputFunctions[mainConfig.inputs[i]];
@@ -288,7 +288,7 @@ void CONFIGEXPORT::setup(AsyncWebServer *server) {
     // The subpaths have to be registered before "/config", because "/config" also matches "/config/...".
     server->on("/config/export", HTTP_GET, [](AsyncWebServerRequest *request) {
         AsyncWebServerResponse *response = request->beginResponse(200, "application/json", CONFIGEXPORT::exportJson());
-        response->addHeader("Content-Disposition", "attachment; filename=\"esp32-panel-settings.json\"");
+        response->addHeader("Content-Disposition", "attachment; filename=\"ocs2-panel-settings.json\"");
         request->send(response);
     });
 
@@ -335,6 +335,7 @@ void CONFIGEXPORT::setup(AsyncWebServer *server) {
     server->on("/config", HTTP_GET, [](AsyncWebServerRequest *request) {
         String page = FPSTR(CONFIG_PAGE);
         page.replace("%HEADER%", webHeaderTitle());
+        page.replace("%TITLE%", webHeaderText());
         request->send(200, "text/html", page);
     });
 }
