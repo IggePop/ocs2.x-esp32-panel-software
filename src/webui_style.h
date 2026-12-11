@@ -32,6 +32,7 @@ background:var(--surface)!important;color:var(--text)!important;border:1px solid
 border-radius:var(--radius);box-shadow:var(--shadow);min-height:0;text-align:left;box-sizing:border-box}
 .wide.card{grid-column:span 2}
 .card h5{margin:0 0 10px;font-size:1.45rem;font-weight:650;line-height:1.35;color:var(--text)}
+.card h5 code{display:block;margin-top:3px;padding:0;background:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.2rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted)}
 .card>hr{display:none}
 .sectionbreak.columns{grid-column:1/-1;float:none;width:auto;margin:14px 0 0!important;color:var(--muted)}
 .sectionbreak.columns h5{margin:0;font-size:1.3rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}

@@ -1,5 +1,7 @@
 #include <includes.h>
 #include "webui_style.h"
+#include <configExport.h>
+#include <configKeys.h>
 
 // Preferences espui_preferences;
 
@@ -452,37 +454,37 @@ void UIHANDLER::setup() {
     // Analog Inputs
     ESPUI.addControl(Separator, "Analog Inputs - these can be used for analog functions", "", None, editConfigurationTab);
     uiHandles[Inputs::in_joystickX] =
-        ESPUI.addControl(Select, "Map Joystick X Input to..", String((int) mainConfig.inputs[Inputs::in_joystickX]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Joystick X Input to..", KEY_INPUT_PREFIX "joystick_x"), String((int) mainConfig.inputs[Inputs::in_joystickX]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickX);
     for (auto const &v : analogInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_joystickX]);
     }
     uiHandles[Inputs::in_joystickY] =
-        ESPUI.addControl(Select, "Map Joystick Y Input to..", String((int) mainConfig.inputs[Inputs::in_joystickY]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Joystick Y Input to..", KEY_INPUT_PREFIX "joystick_y"), String((int) mainConfig.inputs[Inputs::in_joystickY]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickY);
     for (auto const &v : analogInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_joystickY]);
     }
     uiHandles[Inputs::in_joystickZ] =
-        ESPUI.addControl(Select, "Map Joystick Z Input to..", String((int) mainConfig.inputs[Inputs::in_joystickZ]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Joystick Z Input to..", KEY_INPUT_PREFIX "joystick_z"), String((int) mainConfig.inputs[Inputs::in_joystickZ]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_joystickZ);
     for (auto const &v : analogInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_joystickZ]);
     }
     uiHandles[Inputs::in_feedrate] =
-        ESPUI.addControl(Select, "Map Feedrate Input to..", String((int) mainConfig.inputs[Inputs::in_feedrate]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Feedrate Input to..", KEY_INPUT_PREFIX "feedrate"), String((int) mainConfig.inputs[Inputs::in_feedrate]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_feedrate);
     for (auto const &v : analogInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_feedrate]);
     }
     uiHandles[Inputs::in_rotationSpeed] =
-        ESPUI.addControl(Select, "Map Rotation Speed Input to..", String((int) mainConfig.inputs[Inputs::in_rotationSpeed]),
+        ESPUI.addControl(Select, SETTING_LABEL("Map Rotation Speed Input to..", KEY_INPUT_PREFIX "rotation_speed"), String((int) mainConfig.inputs[Inputs::in_rotationSpeed]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_rotationSpeed);
     for (auto const &v : allInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_rotationSpeed]);
     }
     uiHandles[Inputs::in_programStartButton] =
-        ESPUI.addControl(Select, "Map Program Start Button Input to..", String((int) mainConfig.inputs[Inputs::in_programStartButton]),
+        ESPUI.addControl(Select, SETTING_LABEL("Map Program Start Button Input to..", KEY_INPUT_PREFIX "program_start_button"), String((int) mainConfig.inputs[Inputs::in_programStartButton]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_programStartButton);
     for (auto const &v : allInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_programStartButton]);
@@ -492,76 +494,76 @@ void UIHANDLER::setup() {
     ESPUI.addControl(Separator, "Digital Inputs - these can be used for digital functions ", "", None, editConfigurationTab);
 
     uiHandles[Inputs::in_okButton] =
-        ESPUI.addControl(Select, "Map OK Button Input to..", String((int) mainConfig.inputs[Inputs::in_okButton]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map OK Button Input to..", KEY_INPUT_PREFIX "ok_button"), String((int) mainConfig.inputs[Inputs::in_okButton]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_okButton);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_okButton]);
     }
     uiHandles[Inputs::in_autosquareButton] =
-        ESPUI.addControl(Select, "Map Auto Square Button Input to..", String((int) mainConfig.inputs[Inputs::in_autosquareButton]),
+        ESPUI.addControl(Select, SETTING_LABEL("Map Auto Square Button Input to..", KEY_INPUT_PREFIX "autosquare_button"), String((int) mainConfig.inputs[Inputs::in_autosquareButton]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_autosquareButton);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_autosquareButton]);
     }
     uiHandles[Inputs::in_motorStartButton] =
-        ESPUI.addControl(Select, "Map Motor Start Button Input to..", String((int) mainConfig.inputs[Inputs::in_motorStartButton]),
+        ESPUI.addControl(Select, SETTING_LABEL("Map Motor Start Button Input to..", KEY_INPUT_PREFIX "motor_start_button"), String((int) mainConfig.inputs[Inputs::in_motorStartButton]),
                          Wetasphalt, editConfigurationTab, extendedCallback, (void *) Inputs::in_motorStartButton);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_motorStartButton]);
     }
     uiHandles[Inputs::in_axisXSelect] =
-        ESPUI.addControl(Select, "Map Axis X Select Input to..", String((int) mainConfig.inputs[Inputs::in_axisXSelect]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Axis X Select Input to..", KEY_INPUT_PREFIX "axis_x_select"), String((int) mainConfig.inputs[Inputs::in_axisXSelect]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_axisXSelect);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_axisXSelect]);
     }
     uiHandles[Inputs::in_axisYSelect] =
-        ESPUI.addControl(Select, "Map Axis Y Select Input to..", String((int) mainConfig.inputs[Inputs::in_axisYSelect]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Axis Y Select Input to..", KEY_INPUT_PREFIX "axis_y_select"), String((int) mainConfig.inputs[Inputs::in_axisYSelect]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_axisYSelect);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_axisYSelect]);
     }
     uiHandles[Inputs::in_axisZSelect] =
-        ESPUI.addControl(Select, "Map Axis Z Select Input to..", String((int) mainConfig.inputs[Inputs::in_axisZSelect]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Axis Z Select Input to..", KEY_INPUT_PREFIX "axis_z_select"), String((int) mainConfig.inputs[Inputs::in_axisZSelect]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_axisZSelect);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_axisZSelect]);
     }
     uiHandles[Inputs::in_button1] =
-        ESPUI.addControl(Select, "Map Button 1 Input to..", String((int) mainConfig.inputs[Inputs::in_button1]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Button 1 Input to..", KEY_INPUT_PREFIX "button_1"), String((int) mainConfig.inputs[Inputs::in_button1]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button1);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button1]);
     }
     uiHandles[Inputs::in_button2] =
-        ESPUI.addControl(Select, "Map Button 2 Input to..", String((int) mainConfig.inputs[Inputs::in_button2]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Button 2 Input to..", KEY_INPUT_PREFIX "button_2"), String((int) mainConfig.inputs[Inputs::in_button2]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button2);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button2]);
     }
     uiHandles[Inputs::in_button3] =
-        ESPUI.addControl(Select, "Map Button 3 Input to..", String((int) mainConfig.inputs[Inputs::in_button3]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Button 3 Input to..", KEY_INPUT_PREFIX "button_3"), String((int) mainConfig.inputs[Inputs::in_button3]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button3);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button3]);
     }
 
     uiHandles[Inputs::in_button4] =
-        ESPUI.addControl(Select, "Map Button 4 Input to..", String((int) mainConfig.inputs[Inputs::in_button4]), Wetasphalt,
+        ESPUI.addControl(Select, SETTING_LABEL("Map Button 4 Input to..", KEY_INPUT_PREFIX "button_4"), String((int) mainConfig.inputs[Inputs::in_button4]), Wetasphalt,
                          editConfigurationTab, extendedCallback, (void *) Inputs::in_button4);
     for (auto const &v : digitalInputFunctions) {
         ESPUI.addControl(Option, v.c_str(), functionValue(v), None, uiHandles[Inputs::in_button4]);
     }
     // Display
     ESPUI.addControl(Separator, "Display Settings ", "", None, editConfigurationTab);
-    displayMode = ESPUI.addControl(Select, "Display Mode - Can be checked directly on the screen. Resets after restart if not saved.",
+    displayMode = ESPUI.addControl(Select, SETTING_LABEL("Display Mode - Can be checked directly on the screen. Resets after restart if not saved.", KEY_DISPLAY_MODE),
                                    displayModeMapping[mainConfig.displayMode], Wetasphalt, editConfigurationTab, &displayModeCallback);
     for (auto const &v : displayModeMapping) {
         ESPUI.addControl(Option, v.c_str(), v, None, displayMode);
     }
     // Communication
     ESPUI.addControl(Separator, "Communication Settings ", "", None, editConfigurationTab);
-    communicationMode = ESPUI.addControl(Select, "Communication Mode to OCS2.", communicationModeMapping[mainConfig.communicationMode],
+    communicationMode = ESPUI.addControl(Select, SETTING_LABEL("Communication Mode to OCS2.", KEY_COMMUNICATION_MODE), communicationModeMapping[mainConfig.communicationMode],
                                          Wetasphalt, editConfigurationTab, &communicationModeCallback);
     for (auto const &v : communicationModeMapping) {
         ESPUI.addControl(Option, v.c_str(), v, None, communicationMode);
@@ -571,12 +573,12 @@ void UIHANDLER::setup() {
         "Wifi default on"
         "<br/><br/><small>When enabled, the Wifi (hotspot or connection to the configured network) will be started automatically on boot.</small>"
         "<br/><br/><small>When disabled, the Wifi will be started only when the menu button on the PCB is pressed</small>";
-    uint16_t label = ESPUI.addControl(Label, "Wifi", labelText, Carrot, editConfigurationTab);
+    uint16_t label = ESPUI.addControl(Label, SETTING_LABEL("Wifi", KEY_WIFI_DEFAULT_ON), labelText, Carrot, editConfigurationTab);
     ESPUI.setElementStyle(label, clearLabelStyle);
     String state = mainConfig.wifiDefaultOn ? "1" : "0";
     ESPUI.addControl(Switcher, "", state, Dark, label, &wifiModeCallback);
     // OCS2 Mac Address
-    ESPUI.addControl(Number, "OCS2 Wireless ID(0-255) - Has to match the setting in the OCS2 ESP32 - default 0",
+    ESPUI.addControl(Number, SETTING_LABEL("OCS2 Wireless ID(0-255) - Has to match the setting in the OCS2 ESP32 - default 0", KEY_OCS2_WIRELESS_ID),
                      String(mainConfig.ocs2MacAddressCustomByte), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) { mainConfig.ocs2MacAddressCustomByte = sender->value.toInt(); });
     // WiFi network (station mode)
@@ -590,20 +592,21 @@ void UIHANDLER::setup() {
         "same channel, e.g. by connecting them to the same network.</small>"
         "<br/><br/><small>Leave the SSID empty to use the hotspot.</small>";
     ESPUI.setElementStyle(ESPUI.addControl(Label, "WiFi Network", wifiLabelText, Carrot, editConfigurationTab), clearLabelStyle);
-    ESPUI.addControl(Text, "WiFi SSID (empty = hotspot)", String(mainConfig.wifiSsid), Wetasphalt, editConfigurationTab,
+    ESPUI.addControl(Text, SETTING_LABEL("WiFi SSID (empty = hotspot)", KEY_WIFI_SSID), String(mainConfig.wifiSsid), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) {
                          copyToConfigString(mainConfig.wifiSsid, sizeof(mainConfig.wifiSsid), sender->value);
                      });
     // The stored password is never sent to the browser. Leave the field empty to keep the stored password.
     uint16_t wifiPasswordInput = ESPUI.addControl(
-        Text, mainConfig.wifiPassword[0] ? "WiFi Password (saved - leave empty to keep it)" : "WiFi Password", "", Wetasphalt,
+        Text, mainConfig.wifiPassword[0] ? SETTING_LABEL("WiFi Password (saved - leave empty to keep it)", KEY_WIFI_PASSWORD)
+                                    : SETTING_LABEL("WiFi Password", KEY_WIFI_PASSWORD), "", Wetasphalt,
         editConfigurationTab, [](Control *sender, int type) {
             if (sender->value.length() > 0) {
                 copyToConfigString(mainConfig.wifiPassword, sizeof(mainConfig.wifiPassword), sender->value);
             }
         });
     ESPUI.setInputType(wifiPasswordInput, "password");
-    ESPUI.addControl(Text, "Hostname (empty = ESP32-Panel)", String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
+    ESPUI.addControl(Text, SETTING_LABEL("Hostname (empty = ESP32-Panel)", KEY_WIFI_HOSTNAME), String(mainConfig.wifiHostname), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) { copyHostnameToConfig(sender->value); });
 
     // Security: passwords are never sent to the browser. Empty fields keep the stored value.
@@ -620,7 +623,7 @@ void UIHANDLER::setup() {
     securityStatusLabel = ESPUI.addControl(Label, "Security status", securityStatusText(), Dark, editConfigurationTab);
 
     uint16_t hotspotPasswordInput = ESPUI.addControl(
-        Text, "Hotspot password (8-63 characters)", "", Wetasphalt, editConfigurationTab, [](Control *sender, int type) {
+        Text, SETTING_LABEL("Hotspot password (8-63 characters)", KEY_HOTSPOT_PASSWORD), "", Wetasphalt, editConfigurationTab, [](Control *sender, int type) {
             size_t length = sender->value.length();
             if (length == 0) {
                 return;
@@ -636,14 +639,14 @@ void UIHANDLER::setup() {
         });
     ESPUI.setInputType(hotspotPasswordInput, "password");
 
-    ESPUI.addControl(Text, "Login user (empty = admin)", String(mainConfig.webUsername), Wetasphalt, editConfigurationTab,
+    ESPUI.addControl(Text, SETTING_LABEL("Login user (empty = admin)", KEY_WEB_USERNAME), String(mainConfig.webUsername), Wetasphalt, editConfigurationTab,
                      [](Control *sender, int type) {
                          copyToConfigString(mainConfig.webUsername, sizeof(mainConfig.webUsername), sender->value);
                          DPRINTLN("Security: login user changed to '" + sender->value + "'");
                          ESPUI.updateLabel(securityStatusLabel, securityStatusText());
                      });
     uint16_t webPasswordInput =
-        ESPUI.addControl(Text, "Login password (6-64 characters)", "", Wetasphalt, editConfigurationTab, [](Control *sender, int type) {
+        ESPUI.addControl(Text, SETTING_LABEL("Login password (6-64 characters)", KEY_WEB_PASSWORD), "", Wetasphalt, editConfigurationTab, [](Control *sender, int type) {
             size_t length = sender->value.length();
             if (length == 0) {
                 return;
@@ -664,7 +667,7 @@ void UIHANDLER::setup() {
         "Login also for the websocket"
         "<br/><br/><small>All actions of the webinterface run over a websocket connection. Some browsers do not send the "
         "login for it - if the page loads but does not react, switch this off. Then only loading the pages is protected.</small>";
-    uint16_t websocketLabel = ESPUI.addControl(Label, "Websocket", websocketLabelText, Carrot, editConfigurationTab);
+    uint16_t websocketLabel = ESPUI.addControl(Label, SETTING_LABEL("Websocket", KEY_WEB_LOGIN_PROTECT_WEBSOCKET), websocketLabelText, Carrot, editConfigurationTab);
     ESPUI.setElementStyle(websocketLabel, clearLabelStyle);
     ESPUI.addControl(Switcher, "", mainConfig.webLoginSkipWebsocket ? "0" : "1", Dark, websocketLabel, [](Control *sender, int type) {
         mainConfig.webLoginSkipWebsocket = sender->value != "1";
@@ -690,7 +693,14 @@ void UIHANDLER::setup() {
     uint16_t resetButton = ESPUI.addControl(Button, "Reset Configuration to Defaults and Restart ESP32", "Reset & Restart", Alizarin, editConfigurationTab,
                      &resetAndRestartCallback);
 
-    // Calibration Tab
+    // Settings backup
+    ESPUI.addControl(Separator, "Settings Backup ", "", None, editConfigurationTab);
+    String backupText = "Export all settings and the calibration as JSON file, or import such a file."
+                        "<br/><br/><a href='/config' style='font-weight:bold'>&rarr; Open settings backup page</a>"
+                        "<br/><br/><small>The names shown below each setting are the keys in the file. Passwords are not "
+                        "exported.</small>";
+    ESPUI.setElementStyle(ESPUI.addControl(Label, "Settings Backup", backupText, Carrot, editConfigurationTab), clearLabelStyle);
+
 #ifdef USE_OTA_UPDATE
     // Firmware Update
     ESPUI.addControl(Separator, "Firmware Update ", "", None, editConfigurationTab);
@@ -700,6 +710,7 @@ void UIHANDLER::setup() {
     ESPUI.setElementStyle(ESPUI.addControl(Label, "Firmware Update", otaText, Carrot, editConfigurationTab), clearLabelStyle);
 #endif
 
+    // Calibration Tab
     calibrationTab = ESPUI.addControl(Tab, "", "Calibration");
     // clang-format off
     String curCalibrationConfig = "<table>"
@@ -768,6 +779,9 @@ void UIHANDLER::setup() {
     otaHandler.setup(ESPUI.WebServer(), getWiFiHostname());
 #endif
 
+    // Settings backup: export/import as JSON file
+    configExport.setup(ESPUI.WebServer());
+
     WIFIDIAG::memMark("after OTA setup");
 
     // WiFi diagnostics page
@@ -809,6 +823,7 @@ void UIHANDLER::loopTask(void *pvParameters) {
 #ifdef USE_OTA_UPDATE
         otaHandler.loop();
 #endif
+        configExport.loop();
 
         // Update the UI every 250ms
         if (millis() - uiHandler->lastUiUpdate_MS > 250) {

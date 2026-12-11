@@ -82,6 +82,14 @@ Passwords are never sent to the browser. Leave a password field empty to keep th
 
 **Forgotten password:** hold the menu button on the PCB while powering on the panel. Then hotspot and webinterface run without passwords until the next restart, and new passwords can be set.
 
+### Settings backup (export / import)
+
+Below each setting in the `Edit Configuration` tab its name is shown in fixed width font, e.g. `wifi_hostname`. These names are the keys of the settings file:
+
+- **Export:** open `http://<panel>/config` (link in the `Edit Configuration` tab, section `Settings Backup`) and click `Download settings`. The file `esp32-panel-settings.json` contains all settings and the calibration. Passwords (WiFi, hotspot, login) are **not** exported.
+- **Import:** select such a file on the same page and click `Import & Restart`. The file is checked completely first - if a value is invalid, nothing is changed and the error is shown. Settings missing in the file (e.g. the passwords) keep their current value, unknown keys are ignored. Passwords can be added to the file by hand (`wifi_password`, `hotspot_password` with 8-63 characters, `web_password` with 6-64 characters; an empty value removes the password).
+- The page is protected by the login of the webinterface. Without PlatformIO: `curl -o settings.json http://<panel>/config/export` and `curl -F "config=@settings.json" http://<panel>/config/import` (with login: add `-uuser:password`).
+
 ### Disable webinterface
 
 The webinterface functionality does not interfere with the normal functionality of the esp32. But If you want to disable the webinterface, just comment out the line `#define USE_WIFI_WEBINTERFACE` in the `src/configuration.h` file.
@@ -174,6 +182,7 @@ The menu button can be used to start the wifi (hotspot or connection to the conf
 - Added optional password for the hotspot and optional login for the webinterface, configured in the webinterface (recovery: hold the menu button while powering on)
 - Firmware files for updates that keep the configuration; the web flash tool asks whether the device should be erased
 - Modern look for the webinterface (light/dark mode following the device setting, settings shown as a list) and a confirmation before "Reset & Restart" and "Remove passwords"
+- Settings backup: export/import of all settings as JSON file (`/config`, passwords are not exported); the key of each setting is shown below it in the webinterface
 
 ## 2.0.3
 - Added Firmware flash tool 
